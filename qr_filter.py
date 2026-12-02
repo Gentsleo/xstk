@@ -40,7 +40,14 @@ MAX_SUGGESTIONS = 20
 _MAX_ATTEMPTS_PER_TICKET = 20000
 _MAX_WHEEL_ATTEMPTS = 200000
 
-# Bách phân vị 80% của D² trên toàn bộ C(35,5) tổ hợp, dùng hệ số trên.
+# Bách phân vị 75% (cổng lọc chính thức) và 80% (đối chứng) của D² lý thuyết trên toàn bộ C(35,5) tổ hợp.
+QR75_THRESHOLD = 6.346795204081634
+QR75_SIZE = 243479
+Z_SUM_MEAN = 90.0
+Z_SUM_STD = 21.2132
+MAX_Z_ABS = 1.0
+ALLOWED_ODDS = (2, 3)
+
 QR80_THRESHOLD = 7.055639346938778
 QR80_SIZE = 259706
 TOTAL_COMBINATIONS = math.comb(35, 5)
@@ -69,9 +76,11 @@ def chi2_cdf(x, k=5):
         2 * math.sqrt(s / math.pi) * math.exp(-s) * (1 + 2*s/3)))
 
 def score_main(combo):
-    """Điểm mô hình của 5 số chính đã sắp xếp, không truy cập lịch sử/DB."""
-    vec = [sum(combo) - EMPIRICAL_MU[0],
-           sum(x % 2 for x in combo) - EMPIRICAL_MU[1],
+    """Đánh giá và lọc 5 số chính đã sắp xếp; cổng lọc dùng QR75 + |z| <= 1.0 + 2L-3C/3L-2C."""
+    total_sum = sum(combo)
+    odds = sum(x % 2 for x in combo)
+    vec = [total_sum - EMPIRICAL_MU[0],
+           odds - EMPIRICAL_MU[1],
            sum(x >= 18 for x in combo) - EMPIRICAL_MU[2],
            combo[-1] - combo[0] - EMPIRICAL_MU[3],
            sum(combo[i+1] - combo[i] == 1 for i in range(4)) - EMPIRICAL_MU[4]]
@@ -82,9 +91,15 @@ def score_main(combo):
     entropy_factor = min(1.0, max(0.0, (gap_entropy - 1.0) / (math.log(6.0) - 1.0)))
     p_val_main = 1.0 - chi2_cdf(dm_sq, 5)
     sqs = round(100 * p_val_main * (0.8 + 0.2 * entropy_factor), 1)
-    return {"dm_sq": dm_sq, "gap_entropy": gap_entropy, "sqs": sqs,
+    d2_theo = distance_squared(combo)
+    in_qr75 = d2_theo <= QR75_THRESHOLD
+    z_sum = (total_sum - Z_SUM_MEAN) / Z_SUM_STD
+    model_accepted = in_qr75 and abs(z_sum) <= MAX_Z_ABS and odds in ALLOWED_ODDS
+    return {"dm_sq": dm_sq, "d2_theo": d2_theo, "in_qr75": in_qr75,
+            "z_sum": z_sum, "odds": odds,
+            "gap_entropy": gap_entropy, "sqs": sqs,
             "p_val_main": p_val_main,
-            "model_accepted": sqs >= MIN_SQS and gap_entropy >= MIN_ENTROPY}
+            "model_accepted": model_accepted}
 
 
 def _validate_count(count, upper, name):
@@ -161,12 +176,14 @@ def evaluate_combination(combo, special=None, context=None):
     span = combo[-1] - combo[0]
     consecs = sum(1 for i in range(4) if combo[i+1] - combo[i] == 1)
     
-    # Điểm thực nghiệm chỉ phụ thuộc 5 số chính; QR80 lý thuyết là đối chứng riêng.
+    # Cổng lọc dùng QR75 lý thuyết + |Z| <= 1.0 + Chẵn/Lẻ 2-3/3-2; SQS và QR80 để tham chiếu.
     model = score_main(combo)
     dm_sq = model["dm_sq"]
+    d2_theo = model["d2_theo"]
+    in_qr75 = model["in_qr75"]
     gap_entropy = model["gap_entropy"]
     p_val_main = model["p_val_main"]
-    in_qr80 = distance_squared(combo) <= QR80_THRESHOLD
+    in_qr80 = d2_theo <= QR80_THRESHOLD
     entropy_ratio = gap_entropy / math.log(6.0)
     
     # Lồng cầu riêng: mọi số đặc biệt 1..12 đồng xác suất; chỉ báo cáo tần suất.
@@ -222,12 +239,12 @@ def evaluate_combination(combo, special=None, context=None):
         "status": f"Có {high_count} số >= 32" if has_high else "Không có số >= 32"
     }
 
-    if model["sqs"] >= 75:
-        grade, color = "CÂN ĐỐI", "\033[0;32m"
-    elif model["sqs"] >= 40:
-        grade, color = "TƯƠNG ĐỐI CÂN ĐỐI", "\033[1;33m"
+    if model["model_accepted"]:
+        grade, color = "ĐẠT CỔNG LỌC (QR75 + |Z|≤1 + 2L-3C/3L-2C)", "\033[0;32m"
+    elif in_qr75:
+        grade, color = "TRONG QR75 (NGOÀI |Z|≤1 HOẶC 2L-3C/3L-2C)", "\033[1;33m"
     else:
-        grade, color = "ÍT CÂN ĐỐI", "\033[0;33m"
+        grade, color = "NGOÀI QR75 (ÍT CÂN ĐỐI)", "\033[0;33m"
     rec = "Mỗi bộ số hợp lệ vẫn có cùng xác suất trúng nếu kỳ quay công bằng."
 
     return {
@@ -241,6 +258,8 @@ def evaluate_combination(combo, special=None, context=None):
         "span": span,
         "consecs": consecs,
         "dm_sq": round(dm_sq, 2),
+        "d2_theo": round(d2_theo, 4),
+        "in_qr75": in_qr75,
         "in_qr80": in_qr80,
         "p_val_main": round(p_val_main, 4),
         "gap_entropy": round(gap_entropy, 3),
@@ -273,7 +292,8 @@ def print_result(res):
     print(f"   • Tỷ lệ Cao / Thấp: {res['highs']} Cao  - {res['lows']} Thấp (Ngưỡng phân cách: 18)")
     print(f"   • Khoảng trải rộng: {res['span']:>2} số  | Số cặp liên tiếp: {res['consecs']}")
     print(f"   • D² thực nghiệm (kỳ 1–{CALIBRATION_LAST_DRAW}): {res['dm_sq']:>6.2f} (đuôi χ²(5) xấp xỉ: {res['p_val_main']:.4f})")
-    print(f"   • QR 80% đối chứng lý thuyết công bằng: {'Trong vùng' if res['in_qr80'] else 'Ngoài vùng'} (D² lý thuyết ≤ {QR80_THRESHOLD:.6f}; không phải cổng chọn vé)")
+    print(f"   • QR 75% lý thuyết (cổng lọc):       {'Trong vùng' if res['in_qr75'] else 'Ngoài vùng'} (D² lý thuyết = {res['d2_theo']:.4f} ≤ {QR75_THRESHOLD:.6f})")
+    print(f"   • QR 80% đối chứng lý thuyết công bằng: {'Trong vùng' if res['in_qr80'] else 'Ngoài vùng'} (D² lý thuyết ≤ {QR80_THRESHOLD:.6f}; đối chứng)")
     print(f"   • Shannon Gap H:    {res['gap_entropy']:>6.3f} ({res['entropy_pct']}% cực đại lý thuyết)")
     
     if sp:
@@ -289,14 +309,14 @@ def print_result(res):
     print(f"   • Nhịp vắng hình học: {s['status']} (TB: {s['mean_skip']} kỳ/số)")
     print(f"   • Cấu trúc dải số: {a['status']}")
     print("-" * 72)
-    print(f"• SQS THỰC NGHIỆM:             {res['color']}{res['sqs']:>5.1f} / 100{NC} | {'Đạt' if res['model_accepted'] else 'Không đạt'} cổng SQS ≥ {MIN_SQS:g}, H ≥ {MIN_ENTROPY:.2f}")
+    print(f"• SQS THAM CHIẾU:              {res['color']}{res['sqs']:>5.1f} / 100{NC} | {'Đạt' if res['model_accepted'] else 'Không đạt'} cổng QR75 + |Z|≤{MAX_Z_ABS:g} + 2L-3C/3L-2C")
     print(f"• PHÂN LOẠI MÔ HÌNH:           {res['color']}{res['grade']}{NC}")
-    print(f"• LƯU Ý:                      {res['recommendation']} Hiệu chuẩn đến kỳ {CALIBRATION_LAST_DRAW}; chưa kiểm định ngoài mẫu trước kỳ {CALIBRATION_LAST_DRAW + 1}.")
+    print(f"• LƯU Ý:                      {res['recommendation']} Cổng QR75 thuần lý thuyết; SQS tham chiếu hiệu chuẩn đến kỳ {CALIBRATION_LAST_DRAW}.")
     print("=" * 72)
 
 
 def generate_covering_wheel(v=10):
-    """Chọn hai bộ chính rời nhau cùng đạt cổng thực nghiệm, không giả định phân phối đều."""
+    """Chọn hai bộ chính rời nhau cùng đạt cổng QR75 + |z|<=1.0 + 2L-3C/3L-2C."""
     if v != 10:
         raise ValueError("Chỉ hỗ trợ bể 10 số")
     first = None
@@ -318,14 +338,14 @@ def generate_covering_wheel(v=10):
     r1 = evaluate_combination(first, sp1, context=context)
     r2 = evaluate_combination(second, sp2, context=context)
     pool = sorted((*first, *second))
-    print(f"[*] Bể 10 số của hai vé rời đạt mô hình: {pool}")
+    print(f"[*] Bể 10 số của hai vé rời đạt cổng lọc: {pool}")
     print("\n" + "=" * 72)
-    print(f"  HAI VÉ ĐẠT SQS ≥ {MIN_SQS:g}, H ≥ {MIN_ENTROPY:.2f} (mô hình hiệu chuẩn kỳ 1–{CALIBRATION_LAST_DRAW})")
+    print(f"  HAI VÉ ĐẠT QR75 (D²_LT ≤ {QR75_THRESHOLD:.4f}) + |Z| ≤ {MAX_Z_ABS:g} + 2L-3C/3L-2C")
     print("=" * 72)
     for idx, (ticket, result, special) in enumerate(((first, r1, sp1), (second, r2, sp2)), 1):
         print(f"VÉ SỐ {idx}: [ {' '.join(f'{x:02d}' for x in ticket)} | ĐB: {special:02d} ]")
-        print(f"   • SQS thực nghiệm: {result['sqs']:>5.1f}/100 | H: {result['gap_entropy']:.3f} | D² thực nghiệm: {result['dm_sq']:.2f}")
-        print(f"   • QR 80% đối chứng lý thuyết công bằng: {'Trong vùng' if result['in_qr80'] else 'Ngoài vùng'} (không phải cổng chọn vé)")
+        print(f"   • D² lý thuyết: {result['d2_theo']:.4f} (QR75) | Z={result['z_sum']:+.2f} | {result['odds']}L-{result['evens']}C | SQS tham chiếu: {result['sqs']:.1f}/100 | H: {result['gap_entropy']:.3f}")
+        print(f"   • QR 80% đối chứng lý thuyết công bằng: {'Trong vùng' if result['in_qr80'] else 'Ngoài vùng'}")
         print(f"   • Tổng: {result['sum']} | Lặp kỳ trước: {result['markov_info']['repeats']} | {result['skip_info']['status']}")
     print("-" * 72)
     print("   Số đặc biệt 01–12 lấy mẫu đều độc lập cho từng vé, có thể trùng nhau hoặc trùng số chính.")
@@ -377,12 +397,11 @@ def generate_candidates(count=5, uniform=False):
     if uniform:
         print(f"[*] Đối chứng sinh đều {count} vé từ {TOTAL_COMBINATIONS} tổ hợp; không lọc SQS/QR:\n")
     else:
-        print(f"[*] {count} vé đạt SQS ≥ {MIN_SQS:g} và H ≥ {MIN_ENTROPY:.2f} theo tham chiếu kỳ 1–{CALIBRATION_LAST_DRAW}:\n")
+        print(f"[*] {count} vé đạt cổng QR75 (D²_LT ≤ {QR75_THRESHOLD:.4f}) + |Z| ≤ {MAX_Z_ABS:g} + 2L-3C/3L-2C:\n")
     for idx, r in enumerate(found, 1):
         s_str = ' '.join(f'{x:02d}' for x in r['combo'])
         sp = r['special_info']['special']
-        print(f"  Bộ {idx:02d}: [{s_str} | ĐB: {sp:02d}]  SQS: {r['sqs']:>4.1f}/100 | H: {r['gap_entropy']:.3f} | "
-              f"QR 80% đối chứng lý thuyết: {'Trong' if r['in_qr80'] else 'Ngoài'}")
+        print(f"  Bộ {idx:02d}: [{s_str} | ĐB: {sp:02d}]  D²_LT: {r['d2_theo']:>5.2f} | Z: {r['z_sum']:>+.2f} | {r['odds']}L-{r['evens']}C | SQS: {r['sqs']:>4.1f}/100 | H: {r['gap_entropy']:.3f}")
     print("  Số đặc biệt lấy mẫu đều 01–12 độc lập; chọn theo mô hình không làm tăng xác suất trúng giải.")
     print(f"  Mô hình hiệu chuẩn đến kỳ {CALIBRATION_LAST_DRAW}, chưa kiểm định ngoài mẫu trước kỳ {CALIBRATION_LAST_DRAW + 1}.")
 

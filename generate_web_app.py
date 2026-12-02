@@ -1,8 +1,9 @@
 import json
 import os
 from qr_filter import (
-    CALIBRATION_LAST_DRAW, EMPIRICAL_INV_COV, EMPIRICAL_MU,
-    MAX_SUGGESTIONS, MIN_ENTROPY, MIN_SQS,
+    ALLOWED_ODDS, CALIBRATION_LAST_DRAW, EMPIRICAL_INV_COV, EMPIRICAL_MU,
+    INV_COV, MAX_SUGGESTIONS, MAX_Z_ABS, MIN_ENTROPY, MIN_SQS, MU,
+    QR75_THRESHOLD, Z_SUM_MEAN, Z_SUM_STD,
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -323,9 +324,9 @@ html_content = f"""<!DOCTYPE html>
                     <span class="text-[10px] text-gray-500">Trung bình lý thuyết: 18/7 số lẻ</span>
                 </div>
                 <div class="bg-brand-dark p-3.5 rounded-xl border border-brand-border">
-                    <span class="text-[11px] text-gray-400 block">Mahalanobis (D²_M)</span>
+                    <span class="text-[11px] text-gray-400 block">Mahalanobis Lý Thuyết (D²_LT)</span>
                     <span id="resDM" class="text-lg md:text-xl font-bold text-gray-200 mt-1 block">--</span>
-                    <span class="text-[10px] text-gray-500">Khoảng cách thực nghiệm; đuôi χ²₅ chỉ là tham chiếu</span>
+                    <span class="text-[10px] text-gray-500">Ngưỡng QR75: ≤ {QR75_THRESHOLD:.4f} (0 bias lịch sử)</span>
                 </div>
                 <div class="bg-brand-dark p-3.5 rounded-xl border border-brand-border">
                     <span class="text-[11px] text-gray-400 block">Gap Entropy (H)</span>
@@ -345,7 +346,7 @@ html_content = f"""<!DOCTYPE html>
                         🎯 Chọn Hai Vé Chính Rời Nhau Theo Mô Hình
                     </h2>
                     <p class="text-xs md:text-sm text-gray-400 mt-1">
-                        Lấy mẫu bộ chính ngẫu nhiên, chỉ nhận bộ đạt SQS ≥ {MIN_SQS:g} và H ≥ {MIN_ENTROPY:.2f} theo mô hình hiệu chuẩn kỳ 1–{CALIBRATION_LAST_DRAW}, rồi ghép hai bộ không trùng số chính. Số đặc biệt lấy đều, độc lập trong 1–12 sau khi chọn bộ chính; mô hình không làm tăng xác suất trúng của từng vé.
+                        Lấy mẫu bộ chính ngẫu nhiên, chỉ nhận bộ đạt cổng lọc <strong>QR75 (D²_LT ≤ {QR75_THRESHOLD:.4f}) + |Z| ≤ {MAX_Z_ABS:g} + Chẵn/Lẻ 2-3 hoặc 3-2</strong>, rồi ghép hai bộ không trùng số chính. Số đặc biệt lấy đều, độc lập trong 1–12 sau khi chọn bộ chính; mô hình không làm tăng xác suất trúng của từng vé.
                     </p>
                 </div>
                 <button onclick="handleGenerateWheel()" class="px-5 py-3 bg-brand-primary text-gray-900 font-extrabold rounded-xl hover:bg-blue-300 active:scale-95 transition shadow-lg text-xs md:text-sm flex items-center gap-2">
@@ -481,7 +482,7 @@ html_content = f"""<!DOCTYPE html>
                     ⚡ Gợi Ý Vé Theo Mô Hình
                 </button>
             </div>
-            <span class="text-xs text-gray-400 italic">Chỉ nhận bộ 5 số chính đạt SQS ≥ {MIN_SQS:g}, H ≥ {MIN_ENTROPY:.2f} (H chưa làm tròn) theo mô hình thực nghiệm kỳ 1–{CALIBRATION_LAST_DRAW}. Không chọn theo tần suất, độ vắng hay số ở giữa. Số đặc biệt lấy đều, độc lập trong 1–12 sau khi bộ chính được nhận; mọi vé vẫn có cùng xác suất trúng nếu quay công bằng.</span>
+            <span class="text-xs text-gray-400 italic">Chỉ nhận bộ 5 số chính đạt cổng QR75 (D²_LT ≤ {QR75_THRESHOLD:.4f}) + |Z| ≤ {MAX_Z_ABS:g} + Chẵn/Lẻ 2-3 hoặc 3-2 (giữ 129.334/324.632 ≈ 39,84% tổ hợp). Không chọn theo tần suất hay độ vắng. Số đặc biệt lấy đều, độc lập trong 1–12 sau khi bộ chính được nhận; mọi vé vẫn có cùng xác suất trúng nếu quay công bằng.</span>
         </div>
 
         <div id="genResultList" class="space-y-3"></div>
@@ -537,21 +538,21 @@ html_content = f"""<!DOCTYPE html>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <div class="bg-brand-dark p-4 rounded-xl border border-brand-border space-y-2">
-                    <h4 class="font-bold text-sm text-brand-secondary">1. Mahalanobis thực nghiệm ($D_M^2$)</h4>
+                    <h4 class="font-bold text-sm text-brand-secondary">1. Cổng lọc QR75 + |Z| ≤ 1.0 + Chẵn/Lẻ 2-3/3-2</h4>
                     <p class="text-xs text-gray-400">
-                        Đo khoảng cách của tổng, số lẻ, số cao (≥18), khoảng trải và cặp liền kề so với trung tâm thực nghiệm kỳ 1–{CALIBRATION_LAST_DRAW}. Mốc QR 80% <strong>lý thuyết riêng biệt</strong> dựa trên ma trận của toàn bộ 324632 tổ hợp đồng xác suất: D² lý thuyết ≤ 7,055639346938778 chứa 259706 bộ. Không dùng ngưỡng QR lý thuyết cho D² thực nghiệm.
+                        Dùng khoảng cách Mahalanobis <strong>lý thuyết (D²_LT)</strong> trên toàn bộ 324.632 tổ hợp đồng xác suất (0 bias lịch sử), lấy vùng bách phân vị 75% (D²_LT ≤ {QR75_THRESHOLD:.4f}), kết hợp tổng |Z| ≤ {MAX_Z_ABS:g} (Tổng 69–111) và tỷ lệ Chẵn/Lẻ cân đối (2L-3C hoặc 3L-2C). Vùng lọc giữ 129.334/324.632 (39,84%) tổ hợp.
                     </p>
                 </div>
                 <div class="bg-brand-dark p-4 rounded-xl border border-brand-border space-y-2">
                     <h4 class="font-bold text-sm text-brand-secondary">2. Entropy khoảng trống ($H$)</h4>
                     <p class="text-xs text-gray-400">
-                        H mô tả độ trải của sáu khoảng giữa 5 số và hai đầu dải 1–35. Gợi ý chỉ nhận H chưa làm tròn ≥ {MIN_ENTROPY:.2f}; bộ số không đạt vẫn hợp lệ và có cùng xác suất trúng.
+                        H mô tả độ trải của sáu khoảng giữa 5 số và hai đầu dải 1–35 (tối đa ln 6 ≈ 1,79). Hiện dùng làm chỉ số tham khảo hình thái; mọi bộ số hợp lệ vẫn có cùng xác suất trúng.
                     </p>
                 </div>
                 <div class="bg-brand-dark p-4 rounded-xl border border-brand-border space-y-2">
-                    <h4 class="font-bold text-sm text-brand-secondary">3. Công thức điểm SQS</h4>
+                    <h4 class="font-bold text-sm text-brand-secondary">3. Điểm SQS tham khảo</h4>
                     <p class="text-xs text-gray-400">
-                        SQS = round(100 × (1 − Fχ²₅(D² thực nghiệm)) × (0,8 + 0,2 × clamp((H−1)/(ln 6−1), 0, 1)), 1). Chỉ nhận vé đạt SQS ≥ {MIN_SQS:g} và H ≥ {MIN_ENTROPY:.2f}; đuôi χ²₅ là tham chiếu hình dạng, không phải xác suất trúng. Số đặc biệt lấy đều độc lập sau khi bộ chính đạt lọc; không ưu tiên theo lịch sử.
+                        SQS = round(100 × (1 − Fχ²₅(D² thực nghiệm kỳ 1–{CALIBRATION_LAST_DRAW})) × (0,8 + 0,2 × clamp((H−1)/(ln 6−1), 0, 1)), 1). Điểm SQS chỉ mang tính tham khảo độ gần tâm thực nghiệm; cổng chọn vé thực tế dùng bộ lọc QR75 + |Z| ≤ {MAX_Z_ABS:g} + 2L-3C/3L-2C.
                     </p>
                 </div>
                 <div class="bg-brand-dark p-4 rounded-xl border border-brand-border space-y-2">
@@ -573,6 +574,13 @@ html_content = f"""<!DOCTYPE html>
     <script>
         // In-memory data store
         const BASE_DRAWS = {json.dumps(draws_data, ensure_ascii=False)};
+        const MU = {json.dumps(MU)};
+        const INV_COV = {json.dumps(INV_COV)};
+        const QR75_THRESHOLD = {json.dumps(QR75_THRESHOLD)};
+        const Z_SUM_MEAN = {json.dumps(Z_SUM_MEAN)};
+        const Z_SUM_STD = {json.dumps(Z_SUM_STD)};
+        const MAX_Z_ABS = {json.dumps(MAX_Z_ABS)};
+        const ALLOWED_ODDS = {json.dumps(list(ALLOWED_ODDS))};
         const EMPIRICAL_MU = {json.dumps(EMPIRICAL_MU)};
         const EMPIRICAL_INV_COV = {json.dumps(EMPIRICAL_INV_COV)};
         const MIN_SQS = {json.dumps(MIN_SQS)};
@@ -692,6 +700,23 @@ html_content = f"""<!DOCTYPE html>
             return Math.min(1, Math.max(0, 1 - factor * h));
         }}
 
+        function distanceSquared(sorted) {{
+            const sum = sorted.reduce((a,b) => a + b, 0);
+            const odds = sorted.filter(x => x % 2 !== 0).length;
+            const highs = sorted.filter(x => x >= 18).length;
+            const span = sorted[4] - sorted[0];
+            let consecs = 0;
+            for (let i = 0; i < 4; i++) if (sorted[i+1] - sorted[i] === 1) consecs++;
+            const vec = [sum - MU[0], odds - MU[1], highs - MU[2], span - MU[3], consecs - MU[4]];
+            let d2 = 0;
+            for (let i = 0; i < 5; i++) {{
+                for (let j = 0; j < 5; j++) {{
+                    d2 += vec[i] * INV_COV[i][j] * vec[j];
+                }}
+            }}
+            return d2;
+        }}
+
         function scoreMain(sorted) {{
             const sum = sorted.reduce((a,b) => a + b, 0);
             const odds = sorted.filter(x => x % 2 !== 0).length;
@@ -716,13 +741,17 @@ html_content = f"""<!DOCTYPE html>
             }}
             const entropyFactor = Math.min(1.0, Math.max(0.0, (entropy - 1.0) / (Math.log(6.0) - 1.0)));
             const sqs = Math.round(1000 * pMain * (0.8 + 0.2 * entropyFactor)) / 10;
-            return {{ sum, odds, highs, span, consecs, dmSq, pMain, entropy, sqs, modelAccepted: sqs >= MIN_SQS && entropy >= MIN_ENTROPY }};
+            const d2Theo = distanceSquared(sorted);
+            const inQr75 = d2Theo <= QR75_THRESHOLD;
+            const zSumVal = (sum - Z_SUM_MEAN) / Z_SUM_STD;
+            const modelAccepted = inQr75 && Math.abs(zSumVal) <= MAX_Z_ABS && ALLOWED_ODDS.includes(odds);
+            return {{ sum, odds, highs, span, consecs, dmSq, d2Theo, inQr75, pMain, entropy, sqs, modelAccepted }};
         }}
 
         function evaluateCombo(combo, special=null) {{
             const sorted = [...combo].map(Number).sort((a,b) => a - b);
-            const {{sum, odds, highs, span, consecs, dmSq, pMain, entropy, sqs, modelAccepted}} = scoreMain(sorted);
-            const zSum = (sum - 90.0) / 21.2132;
+            const {{sum, odds, highs, span, consecs, dmSq, d2Theo, inQr75, pMain, entropy, sqs, modelAccepted}} = scoreMain(sorted);
+            const zSum = (sum - Z_SUM_MEAN) / Z_SUM_STD;
             if (!EVAL_CONTEXT) {{
                 const latest = DRAWS_DATA[0];
                 EVAL_CONTEXT = {{
@@ -749,6 +778,8 @@ html_content = f"""<!DOCTYPE html>
                 consecs,
                 dmSq: dmSq.toFixed(2),
                 dmSqRaw: dmSq,
+                d2Theo: d2Theo.toFixed(2),
+                inQr75,
                 pMain: pMain.toFixed(4),
                 entropy: entropy.toFixed(3),
                 entropyRaw: entropy,
@@ -1049,13 +1080,13 @@ html_content = f"""<!DOCTYPE html>
             if (res.modelAccepted) {{
                 sqsEl.className = 'text-4xl md:text-5xl font-extrabold text-green-400';
                 badgeEl.className = 'px-3 py-1 rounded-lg text-xs md:text-sm font-bold uppercase tracking-wider bg-green-900/50 text-green-300 border border-green-700';
-                badgeEl.innerText = 'Đạt bộ lọc mô hình';
-                descEl.innerText = `SQS ≥ ${{MIN_SQS}} và H ≥ ${{MIN_ENTROPY}} (H chưa làm tròn); không tăng xác suất trúng.`;
+                badgeEl.innerText = 'Đạt bộ lọc QR75';
+                descEl.innerText = `Đạt QR75 (D²_LT=${{res.d2Theo}} ≤ ${{QR75_THRESHOLD.toFixed(2)}}), |Z| ≤ ${{MAX_Z_ABS}}, Chẵn/Lẻ 2-3/3-2; không tăng xác suất trúng.`;
             }} else {{
                 sqsEl.className = 'text-4xl md:text-5xl font-extrabold text-orange-400';
                 badgeEl.className = 'px-3 py-1 rounded-lg text-xs md:text-sm font-bold uppercase tracking-wider bg-orange-900/50 text-orange-300 border border-orange-700';
-                badgeEl.innerText = 'Không đạt bộ lọc mô hình';
-                descEl.innerText = `SQS hoặc H dưới ngưỡng ${{MIN_SQS}} / ${{MIN_ENTROPY}}; bộ số vẫn hợp lệ và có cùng xác suất trúng.`;
+                badgeEl.innerText = 'Không đạt bộ lọc';
+                descEl.innerText = `Chưa đạt đủ 3 điều kiện QR75 (D²_LT=${{res.d2Theo}} ≤ ${{QR75_THRESHOLD.toFixed(2)}}) / |Z| ≤ ${{MAX_Z_ABS}} / 2L-3C hoặc 3L-2C; bộ số vẫn hợp lệ và có cùng xác suất trúng.`;
             }}
 
             const ballsContainer = document.getElementById('resBallsDisplay');
@@ -1079,7 +1110,7 @@ html_content = f"""<!DOCTYPE html>
 
             document.getElementById('resSum').innerText = `${{res.sum}} (Z=${{res.zSum}})`;
             document.getElementById('resParity').innerText = `${{res.odds}}L - ${{res.evens}}C`;
-            document.getElementById('resDM').innerText = `${{res.dmSq}} (đuôi χ²₅: ${{res.pMain}})`;
+            document.getElementById('resDM').innerText = `${{res.d2Theo}} (QR75: ${{res.inQr75 ? 'Đạt' : 'Ngoài'}})`;
             document.getElementById('resEntropy').innerText = `${{res.entropy}} / 1.79`;
 
             document.getElementById('resRepeat').innerText = res.repeatStatus;
@@ -1471,7 +1502,7 @@ html_content = f"""<!DOCTYPE html>
             document.getElementById('t1Parity').innerText = `${{r1.odds}}L - ${{r1.evens}}C`;
             document.getElementById('t1SkipSum').innerText = `${{r1.skipSum}} kỳ`;
             document.getElementById('t1Repeat').innerText = `${{r1.repeatCount}} số trùng`;
-            document.getElementById('t1QR').innerText = `Đạt SQS ${{r1.sqs.toFixed(1)}} · H ${{r1.entropy}}`;
+            document.getElementById('t1QR').innerText = `QR75 (${{r1.d2Theo}}) · H ${{r1.entropy}}`;
 
             // Render T2
             const t2Container = document.getElementById('t2Balls');
@@ -1496,9 +1527,9 @@ html_content = f"""<!DOCTYPE html>
             document.getElementById('t2Parity').innerText = `${{r2.odds}}L - ${{r2.evens}}C`;
             document.getElementById('t2SkipSum').innerText = `${{r2.skipSum}} kỳ`;
             document.getElementById('t2Repeat').innerText = `${{r2.repeatCount}} số trùng`;
-            document.getElementById('t2QR').innerText = `Đạt SQS ${{r2.sqs.toFixed(1)}} · H ${{r2.entropy}}`;
+            document.getElementById('t2QR').innerText = `QR75 (${{r2.d2Theo}}) · H ${{r2.entropy}}`;
 
-            showToast("Đã chọn hai bộ chính rời nhau cùng đạt mô hình; số đặc biệt lấy đều độc lập, không tăng xác suất trúng.");
+            showToast("Đã chọn hai bộ chính rời nhau đạt QR75 + |Z|≤1.0 + 2L-3C/3L-2C; số ĐB lấy đều độc lập.");
             return true;
         }}
 
@@ -1506,7 +1537,7 @@ html_content = f"""<!DOCTYPE html>
             if (CURRENT_WHEEL_TICKETS.length < 2) return;
             const t1 = CURRENT_WHEEL_TICKETS[0];
             const t2 = CURRENT_WHEEL_TICKETS[1];
-            const text = `🎯 HAI VÉ 5+1 (hai bộ chính rời nhau cùng đạt bộ lọc SQS và H; không tăng xác suất trúng):\nVé 1: ${{t1.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t1.special).padStart(2,'0')}} (SQS: ${{t1.sqs}})\nVé 2: ${{t2.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t2.special).padStart(2,'0')}} (SQS: ${{t2.sqs}})\nNếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp ≥3 số; xác suất vô điều kiện khớp ≥3 số là 9002/324632.`;
+            const text = `🎯 HAI VÉ 5+1 (hai bộ chính rời nhau đạt QR75 + |Z|≤1.0 + 2L-3C/3L-2C; không tăng xác suất trúng):\nVé 1: ${{t1.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t1.special).padStart(2,'0')}} (Z: ${{formatSignedZ(t1.zSum)}} | SQS: ${{t1.sqs}})\nVé 2: ${{t2.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t2.special).padStart(2,'0')}} (Z: ${{formatSignedZ(t2.zSum)}} | SQS: ${{t2.sqs}})\nNếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp ≥3 số; xác suất vô điều kiện khớp ≥3 số là 9002/324632.`;
             navigator.clipboard.writeText(text).then(() => {{
                 showToast("📋 Đã sao chép 2 vé vào bộ nhớ tạm để mua ngay!");
             }}).catch(() => {{
@@ -1552,14 +1583,14 @@ html_content = f"""<!DOCTYPE html>
                         <span>Tổng: <strong class="text-gray-200">${{r.sum}}</strong></span>
                         <span>${{r.odds}}L - ${{r.evens}}C</span>
                         <span>Kỳ chưa xuất hiện (tham khảo): <strong class="text-brand-secondary">${{r.skipSum}}</strong></span>
-                        <span class="px-2.5 py-1 rounded-lg font-bold bg-green-900/40 text-green-400 border border-green-700/50">SQS mô hình: ${{r.sqs.toFixed(1)}}</span>
-                        <span class="px-2.5 py-1 rounded-lg font-bold bg-blue-900/40 text-blue-300 border border-blue-700/50">Đạt bộ lọc · H ${{r.entropy}}</span>
+                        <span class="px-2.5 py-1 rounded-lg font-bold bg-green-900/40 text-green-400 border border-green-700/50">QR75: ${{r.d2Theo}} · Z=${{r.zSum}}</span>
+                        <span class="px-2.5 py-1 rounded-lg font-bold bg-blue-900/40 text-blue-300 border border-blue-700/50">SQS ${{r.sqs.toFixed(1)}} · H ${{r.entropy}}</span>
                     </div>
                 `;
                 fragment.appendChild(item);
             }});
             container.replaceChildren(fragment);
-            showToast(`Đã chọn ${{found.length}} vé đạt mô hình thực nghiệm; số đặc biệt đều độc lập, không tăng xác suất trúng.`);
+            showToast(`Đã chọn ${{found.length}} vé đạt QR75 + |Z|≤1.0 + 2L-3C/3L-2C; số ĐB đều độc lập, không tăng xác suất trúng.`);
         }}
 
         function renderHistoryTable() {{

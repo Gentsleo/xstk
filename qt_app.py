@@ -13,7 +13,8 @@ from PyQt5.QtGui import QFont, QColor, QPixmap, QIcon
 
 # Import evaluation logic
 from qr_filter import (
-    CALIBRATION_LAST_DRAW, MAX_SUGGESTIONS, MIN_ENTROPY, MIN_SQS,
+    ALLOWED_ODDS, CALIBRATION_LAST_DRAW, MAX_SUGGESTIONS, MAX_Z_ABS,
+    MIN_ENTROPY, MIN_SQS, QR75_THRESHOLD,
     evaluate_combination, suggest_model,
 )
 
@@ -283,8 +284,8 @@ class XSTKMainWindow(QMainWindow):
                 f"• Tỷ lệ Tài / Xỉu:            {res['highs']} Cao (>=18) - {res['lows']} Thấp (<18)",
                 f"• Độ rộng bộ số (Span):       {res['span']} ({res['combo'][0]:02d} -> {res['combo'][-1]:02d})",
                 f"• Cặp số liền kề:             {res['consecs']} cặp",
-                f"• Khoảng cách Mahalanobis:    D_M^2 = {res['dm_sq']:.2f} (mô hình thực nghiệm kỳ 1–{CALIBRATION_LAST_DRAW})",
-                f"• QR 80% lý thuyết:           {'Trong vùng' if res['in_qr80'] else 'Ngoài vùng'} (mốc riêng, không dùng lọc vé)",
+                f"• Khoảng cách Mahalanobis:    D²_LT = {res['d2_theo']:.4f} (QR75 ≤ {QR75_THRESHOLD:.4f}) | D²_M = {res['dm_sq']:.2f}",
+                f"• QR 75% / 80% lý thuyết:     QR75: {'Đạt' if res['in_qr75'] else 'Ngoài'} | QR80 đối chứng: {'Trong vùng' if res['in_qr80'] else 'Ngoài vùng'}",
                 f"• Điểm tham chiếu χ²(5):      {res['p_val_main']:.4f} (xấp xỉ, không phải xác suất trúng)",
                 f"• Shannon Gap Entropy:        H = {res['gap_entropy']:.3f} / 1.79 ({res['entropy_pct']}% tối đa)",
             ]
@@ -297,8 +298,8 @@ class XSTKMainWindow(QMainWindow):
                 ])
             detail.extend([
                 f"\n=== KẾT LUẬN ===",
-                f"• SQS mô hình:                {res['sqs']:.1f} / 100",
-                f"• Bộ lọc SQS ≥ {MIN_SQS:g} và H ≥ {MIN_ENTROPY:.2f}: {'Đạt' if res['model_accepted'] else 'Không đạt'} (dùng giá trị H chưa làm tròn)",
+                f"• SQS tham chiếu:             {res['sqs']:.1f} / 100",
+                f"• Bộ lọc QR75 + |Z|≤{MAX_Z_ABS:g} + 2-3/3-2: {'Đạt' if res['model_accepted'] else 'Không đạt'}",
                 "• Mô hình không làm thay đổi xác suất trúng: mỗi bộ 5 số có xác suất trúng chính 1/324.632 khi quay công bằng."
             ])
             self.txt_eval_detail.setPlainText("\n".join(detail))
@@ -312,7 +313,7 @@ class XSTKMainWindow(QMainWindow):
         layout = QVBoxLayout(tab)
         layout.setSpacing(15)
 
-        ctrl_group = QGroupBox(f"Gợi ý theo mô hình thực nghiệm kỳ 1–{CALIBRATION_LAST_DRAW} (SQS ≥ {MIN_SQS:g}, H ≥ {MIN_ENTROPY:.2f}; không tăng xác suất trúng)")
+        ctrl_group = QGroupBox(f"Gợi ý theo cổng QR75 (D²_LT ≤ {QR75_THRESHOLD:.4f}) + |Z| ≤ {MAX_Z_ABS:g} + Chẵn/Lẻ 2-3/3-2 (không tăng xác suất trúng)")
         ctrl_layout = QHBoxLayout(ctrl_group)
         
         ctrl_layout.addWidget(QLabel("Số lượng bộ số cần tạo:"))
@@ -475,14 +476,10 @@ class XSTKMainWindow(QMainWindow):
         đây không phải bằng chứng hiệu quả ngoài mẫu sau kỳ {CALIBRATION_LAST_DRAW}.
         Mỗi kỳ quay là độc lập. Mỗi bộ 5 số chính cụ thể có cùng xác suất
         khớp 5 số chính: 1/C(35,5) = 1/324.632, vé 5+1 là 1/3.895.584.</p>
-        <p>Vé gợi ý lấy mẫu ngẫu nhiên bằng bộ sinh an toàn rồi chỉ nhận nếu
-        SQS ≥ {MIN_SQS:g} và entropy khoảng trống H ≥ {MIN_ENTROPY:.2f}
-        (kiểm tra H chưa làm tròn); loại bộ số chính trùng lặp. Điểm SQS lấy
-        khoảng cách Mahalanobis với trung tâm và nghịch đảo hiệp phương sai
-        thực nghiệm của năm đặc trưng: tổng, số lẻ, số ≥18, độ rộng, số cặp liền kề.
-        SQS = round(100 × (1 − Fχ²₅(D²)) ×
-        (0,8 + 0,2 × clamp((H−1)/(ln 6−1), 0, 1)), 1).
-        Đuôi &chi;<sup>2</sup>(5) chỉ là thang tham chiếu, không phải xác suất trúng.</p>
+        <p>Vé gợi ý lấy mẫu ngẫu nhiên bằng bộ sinh an toàn rồi chỉ nhận nếu đạt cả 3 điều kiện:
+        <b>QR75 lý thuyết</b> (D²_LT ≤ {QR75_THRESHOLD:.4f}), tổng <b>|Z| ≤ {MAX_Z_ABS:g}</b> (Tổng 69–111),
+        và tỷ lệ <b>Chẵn/Lẻ cân đối</b> (2L-3C hoặc 3L-2C, {ALLOWED_ODDS}); giữ 129.334/324.632 (39,84%) tổ hợp,
+        0 bias lịch sử. Điểm SQS (kỳ 1–{CALIBRATION_LAST_DRAW}) và entropy H chỉ để tham khảo thêm.</p>
         <p>QR 80% <b>lý thuyết riêng</b> tính theo trung tâm và hiệp phương sai của
         toàn bộ 324.632 bộ đồng xác suất; D² lý thuyết ≤ 7,055639346938778
         chứa 259.706 tổ hợp. QR chỉ dùng để đối chiếu, không dùng làm ngưỡng

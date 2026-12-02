@@ -59,13 +59,20 @@ class ModelGenerationTests(unittest.TestCase):
         for main, row in zip(mains, rows):
             scored = generator.score_main(main)
             self.assertTrue(scored["model_accepted"])
-            self.assertGreaterEqual(scored["sqs"], generator.MIN_SQS)
-            self.assertGreaterEqual(scored["gap_entropy"], generator.MIN_ENTROPY)
+            self.assertLessEqual(scored["d2_theo"], generator.QR75_THRESHOLD)
+            self.assertLessEqual(abs(scored["z_sum"]), generator.MAX_Z_ABS)
+            self.assertIn(scored["odds"], generator.ALLOWED_ODDS)
             self.assertEqual(row["sqs"], scored["sqs"])
             self.assertTrue(row["model_accepted"])
             self.assertTrue(1 <= row["special_info"]["special"] <= 12)
             self.assertEqual(row["in_qr80"],
                              generator.distance_squared(main) <= generator.QR80_THRESHOLD)
+
+    def test_qr75_z1_parity_gate_examples(self):
+        self.assertTrue(generator.score_main((5, 19, 20, 24, 35))["model_accepted"])
+        self.assertFalse(generator.score_main((1, 2, 3, 4, 5))["model_accepted"])
+        self.assertFalse(generator.score_main((5, 17, 21, 23, 31))["model_accepted"])
+        self.assertFalse(generator.score_main((18, 22, 26, 30, 34))["model_accepted"])
 
     def test_duplicates_rejected_and_special_selected_after_main(self):
         with_one, without_one = self.accepted_with_and_without_one()

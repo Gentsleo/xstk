@@ -17,8 +17,9 @@ import math
 from pathlib import Path
 import sqlite3
 
-from qr_filter import (CALIBRATION_LAST_DRAW, EMPIRICAL_INV_COV, EMPIRICAL_MU,
-                       MIN_ENTROPY, MIN_SQS, QR80_SIZE, QR80_THRESHOLD,
+from qr_filter import (ALLOWED_ODDS, CALIBRATION_LAST_DRAW, EMPIRICAL_INV_COV,
+                       EMPIRICAL_MU, MAX_Z_ABS, MIN_ENTROPY, MIN_SQS,
+                       QR75_SIZE, QR75_THRESHOLD, QR80_SIZE, QR80_THRESHOLD,
                        distance_squared, score_main)
 
 
@@ -234,19 +235,22 @@ def production_audit(draws, source):
             digest.update(chunk)
 
     report = {
-        "audit": "frozen empirical production main gate; no held-out tuning",
+        "audit": "theoretical QR75 + |z|<=1.0 + 2L-3C/3L-2C production main gate",
         "model_reference_commit": MODEL_REFERENCE,
         "source": str(source),
         "source_sha256": digest.hexdigest(),
         "coefficients": {
             "feature_order": ["sum", "odds", "highs_ge_18", "span", "consecutive_pairs"],
-            "empirical_mu": EMPIRICAL_MU,
-            "empirical_inv_cov": EMPIRICAL_INV_COV,
+            "qr75_threshold": QR75_THRESHOLD,
+            "qr75_size": QR75_SIZE,
+            "max_z_abs": MAX_Z_ABS,
+            "allowed_odds": list(ALLOWED_ODDS),
+            "empirical_mu_reference": EMPIRICAL_MU,
+            "empirical_inv_cov_reference": EMPIRICAL_INV_COV,
             "frozen_calibration_last_draw_id": CALIBRATION_LAST_DRAW,
-            "sqs_min_inclusive": MIN_SQS,
-            "gap_entropy_min_inclusive": MIN_ENTROPY,
+            "sqs_min_reference": MIN_SQS,
+            "gap_entropy_min_reference": MIN_ENTROPY,
             "sqs_formula": "round(100*(1-chi2CDF5(empirical_dm_sq))*(0.8+0.2*clamp((H-1)/(ln(6)-1),0,1)),1)",
-            "gap_entropy_uses_unrounded_value": True,
         },
         "regions": {
             "total_main_combinations": TOTAL_COMBINATIONS,
@@ -256,7 +260,7 @@ def production_audit(draws, source):
             "fair_qr80_inclusion_probability": fair_probability,
             "model_and_fair_qr80_main_combinations": overlap,
             "fair_qr80_threshold": QR80_THRESHOLD,
-            "fair_qr80_role": "separate fixed theoretical baseline, not the production gate",
+            "fair_qr80_role": "separate fixed theoretical baseline",
         },
         "draws": {
             "historical": historical,
@@ -277,8 +281,8 @@ def production_audit(draws, source):
                           "fair-draw jackpot probability or prove predictive advantage",
         },
     }
-    print(f"\nFrozen production model (source draws 1..{CALIBRATION_LAST_DRAW}; "
-          f"commit {MODEL_REFERENCE}): SQS >= {MIN_SQS:g}, raw H >= {MIN_ENTROPY:.2f}.")
+    print(f"\nProduction main gate: QR75 (D2 <= {QR75_THRESHOLD:.6f}) + "
+          f"|z| <= {MAX_Z_ABS:g} + odds in {ALLOWED_ODDS}.")
     print(f"Exact main gate: {accepted}/{TOTAL_COMBINATIONS} "
           f"({model_probability:.2%}) fair-region inclusion; model ∩ independent "
           f"theoretical QR80: {overlap}/{TOTAL_COMBINATIONS}.")

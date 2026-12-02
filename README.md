@@ -1,6 +1,6 @@
 # 🎯 XSTK - Phân tích Vietlott Lotto 5/35
 
-Ứng dụng xem lịch sử và sinh vé 5+1 bằng **cổng hình thái thực nghiệm** trên 5 số chính (hiệu chuẩn từ kỳ 1–954). Bộ sinh này không lấy mẫu đều trên toàn bộ 324.632 tổ hợp; số đặc biệt vẫn đều và độc lập. Không có bằng chứng chọn vé qua cổng làm tăng xác suất trúng của một vé khi quay công bằng.
+Ứng dụng xem lịch sử và sinh vé 5+1 bằng **cổng lọc hình thái lý thuyết `QR75 + |Z| <= 1.0 + Chẵn/Lẻ 2-3/3-2`** trên 5 số chính (giữ `129.334 / 324.632 ≈ 39,84%` tổ hợp, 0 bias theo lịch sử). Bộ sinh này không lấy mẫu đều trên toàn bộ 324.632 tổ hợp; số đặc biệt vẫn đều và độc lập. Không có bằng chứng chọn vé qua cổng làm tăng xác suất trúng của một vé khi quay công bằng.
 
 Tích hợp trực tiếp với các Model Context Protocol (**MCP**) trong Oh My Pi (`math-mcp`, `mcp-mathematics`, `wolframalpha`).
 
@@ -50,8 +50,11 @@ Tích hợp trực tiếp với các Model Context Protocol (**MCP**) trong Oh M
 ```
 Python dùng `SystemRandom`, web dùng `crypto.getRandomValues` với rejection
 mapping (không dùng `Math.random` dự phòng) để đề xuất bộ chính đồng đều **trước
-khi lọc**. Chỉ nhận bộ đạt SQS ≥ 80, entropy khoảng trống thực H ≥ 1,50;
-không trả bộ ngoài cổng nếu hết lượt tìm. Số đặc biệt chọn đều 1–12, độc lập
+khi lọc**. Chỉ nhận bộ đạt cả 3 điều kiện: **QR75 lý thuyết**
+(`D²_LT ≤ 6.346795`), tổng **`|Z| ≤ 1.0`** (Tổng `69–111`), và **Chẵn/Lẻ
+cân đối (`2L-3C` hoặc `3L-2C`)**; không trả bộ ngoài cổng nếu hết lượt tìm.
+Điểm `SQS` thực nghiệm (kỳ 1–954) và `H` được giữ lại làm chỉ số tham khảo,
+không dùng làm cổng loại cứng. Số đặc biệt chọn đều 1–12, độc lập
 **sau khi** nhận bộ chính; được phép trùng số chính hoặc số đặc biệt vé khác.
 Không áp trọng số cho số cũ, số vắng, số cao hay số đặc biệt. Đối chứng
 nghiên cứu đều trên toàn không gian, **không lọc**, dùng
@@ -249,17 +252,23 @@ có xác suất trúng đủ 5 số chính bằng nhau: $1/\binom{35}{5}=1/32463
 Số đặc biệt lấy độc lập và đều từ 1 đến 12; trùng một số chính không phải
 lý do để loại bỏ hay ưu tiên vé. Tần suất quá khứ không cho biết kết quả kỳ tới.
 
-### Vùng dung sai lấy cảm hứng từ QR
+### Vùng dung sai QR lý thuyết và cổng lọc `QR75 + |Z| <= 1.0 + 2L-3C/3L-2C`
 
 Vùng tham chiếu **lý thuyết** $A_{80}=\{c:D_{\mathrm{fair}}^2(c)\le
 7.055639346938778\}$ chứa 259.706/324.632 bộ chính, tính bằng `MU`,
-`INV_COV` trên toàn bộ các tổ hợp đều. `in_qr80` chỉ báo cáo chuẩn này,
-**không phải điều kiện nhận vé**. Cổng sản xuất dùng các hệ số **thực nghiệm**
-khác và hai ngưỡng SQS/H; không đồng nhất tỷ lệ phủ QR80 với tỷ lệ nhận vé.
-QR thật có mã sửa sai; hình ảnh dung sai ở đây không phải phương pháp dự
-đoán kết quả xổ số.
+`INV_COV` trên toàn bộ các tổ hợp đều. `in_qr80` chỉ báo cáo chuẩn đối chứng này.
 
-### SQS và cổng thực nghiệm: chọn hình thái, không đo xác suất trúng
+Từ cập nhật hiện tại, cổng sản xuất trong `qr_filter.py`, `generate_web_app.py`
+(`index.html`, `docs/index.html`) và `qt_app.py` dùng trực tiếp chuẩn **lý thuyết
+0 bias** trên 5 số chính:
+
+1. **QR75 lý thuyết:** $D_{\mathrm{fair}}^2(c) \le 6.346795204081634$ (`243.479 / 324.632 = 75,00%` tổ hợp).
+2. **Tổng chuẩn hóa:** $|Z_{\text{sum}}| = |(\text{Sum}-90)/21.2132| \le 1.0$ (tương đương Tổng trong `69..111`).
+3. **Tỷ lệ Chẵn/Lẻ cân đối:** `2L-3C` hoặc `3L-2C` (`odds in (2, 3)`).
+
+Giao 3 điều kiện giữ đúng **`129.334 / 324.632` (`39,84%`)** tổ hợp (tăng gần gấp 3 lần so với cổng cũ `SQS ≥ 80 & H ≥ 1,50` vốn chỉ giữ `44.232` bộ = `13,63%`), tránh loại oan các bộ cân đối như `05 19 20 24 35` ($D_{\mathrm{fair}}^2 = 5.5414$, `Z = +0.61`, `3L-2C`). Kiểm toán qua `qr_backtest.py` trên `1.038` kỳ lịch sử ghi nhận tỷ lệ thuộc vùng cổng mới là `404 / 1.038` (`38,92%`, kỳ vọng đều `413,5`), và `40 / 84` (`47,62%`) ở các kỳ sau mốc `#00954`. QR thật có mã sửa sai; hình ảnh dung sai ở đây không phải phương pháp dự đoán kết quả xổ số.
+
+### SQS và các chỉ số tham khảo thực nghiệm
 
 Năm đặc trưng $\mathbf{x}=[\text{Sum},\text{Odds},\text{Highs}_{\ge18},
 \text{Span},\text{Consecs}]^T$. `EMPIRICAL_MU =
@@ -274,12 +283,13 @@ $$\sum_{i=1}^{6}g_i=36,\quad H=-\sum_{i=1}^{6}(g_i/36)\ln(g_i/36),\quad
 100[1-F_{\chi^2_5}(D_{\mathrm{emp}}^2)]
 \left[0.8+0.2\operatorname{clamp}\!\left(
 \frac{H-1}{\ln6-1},0,1\right)\right],1\right).$$
-Chỉ chọn nếu **SQS ≥ 80 và H thực ≥ 1,50**; H hiển thị được làm tròn
-nhưng không dùng giá trị hiển thị để xét cổng. Số đặc biệt 1–12 không tham
-gia SQS; thống kê kỳ trước chỉ để tham khảo. Đuôi chi-square là thước tham
-chiếu hình thái **xấp xỉ**, không phải xác suất một bộ được quay. Dù vé
-được lọc, mỗi vé cụ thể vẫn có xác suất trúng 5+1 bằng $1/3.895.584$ dưới
-giả thiết quay công bằng, độc lập; vùng lọc không chứng minh lợi thế dự báo.
+`SQS` và `H` được hiển thị để tham khảo độ gần tâm thực nghiệm kỳ 1–954,
+**không còn làm cổng loại cứng** khi sinh hoặc đánh giá vé. Số đặc biệt 1–12
+không tham gia cổng lọc hay `SQS`; thống kê kỳ trước chỉ để tham khảo. Đuôi
+chi-square là thước tham chiếu hình thái **xấp xỉ**, không phải xác suất một
+bộ được quay. Dù vé được lọc, mỗi vé cụ thể vẫn có xác suất trúng 5+1 bằng
+$1/3.895.584$ dưới giả thiết quay công bằng, độc lập; vùng lọc không chứng minh
+lợi thế dự báo.
 
 MCP (`math-mcp`, `mcp-mathematics`; WolframAlpha chỉ khi có cấu hình)
 hỗ trợ **tính toán/đối chiếu nghiên cứu**, không được gọi khi chọn vé hay
