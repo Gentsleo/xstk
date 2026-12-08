@@ -238,6 +238,9 @@ html_content = f"""<!DOCTYPE html>
         <button onclick="switchTab('tab-wheel')" id="btn-wheel" class="tab-btn whitespace-nowrap px-4 py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-1.5">
             🎯 Hai Vé Mô Hình Rời Nhau
         </button>
+        <button onclick="switchTab('tab-top10-z')" id="btn-top10-z" class="tab-btn whitespace-nowrap px-4 py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-1.5">
+            🏆 Hai Vé Top 10 Z
+        </button>
         <button onclick="switchTab('tab-gen')" id="btn-gen" class="tab-btn whitespace-nowrap px-4 py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center gap-1.5">
             ⚡ Gợi Ý Vé Theo Mô Hình
         </button>
@@ -472,6 +475,126 @@ html_content = f"""<!DOCTYPE html>
         </div>
     </div>
 
+    <!-- TAB 2B: TWO DISJOINT TICKETS IN TOP 10 Z_SUM -->
+    <div id="tab-top10-z" class="tab-content hidden space-y-6">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-5 md:p-6 shadow-xl space-y-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-lg md:text-xl font-extrabold text-brand-primary flex items-center gap-2">
+                        🏆 Hai Vé Rời Nhau — Lọc Top 10 Z_sum
+                    </h2>
+                    <p class="text-xs md:text-sm text-gray-400 mt-1">
+                        Sinh 2 bộ 5 số chính rời nhau cùng đạt cổng <strong>QR75 (D²_LT ≤ {QR75_THRESHOLD:.4f}) + Chẵn/Lẻ 2-3/3-2</strong> và có <strong>Z_sum nằm trong Top 10</strong> xuất hiện nhiều nhất theo lịch sử hiện tại. Số đặc biệt lấy đều, độc lập trong 1–12.
+                    </p>
+                </div>
+                <button onclick="handleGenerateTop10ZWheel()" class="px-5 py-3 bg-brand-primary text-gray-900 font-extrabold rounded-xl hover:bg-blue-300 active:scale-95 transition shadow-lg text-xs md:text-sm flex items-center gap-2">
+                    🎲 Gợi Ý 2 Vé Top 10 Z
+                </button>
+            </div>
+
+            <div class="bg-blue-950/40 border border-blue-800/60 rounded-xl p-4 text-xs md:text-sm text-blue-200 space-y-1.5">
+                <div class="font-extrabold flex items-center gap-1.5 text-blue-300">
+                    📊 TÓM TẮT VÙNG LỌC TOP 10 Z_SUM:
+                </div>
+                <p id="top10zSummaryText">
+                    Đang tính thống kê Top 10 Z_sum từ dữ liệu lịch sử...
+                </p>
+                <div class="text-[11px] text-blue-400 font-semibold">
+                    Bảng Top 10 tự động cập nhật theo toàn bộ kỳ quay hiện có. Do các kỳ quay độc lập, lọc trong Top 10 Z_sum là chiến thuật chọn cấu trúc số, không làm tăng xác suất trúng của từng vé đơn lẻ (1/3.895.584 cho 5+1; 9002/324632 ≈ 2,773% cho ít nhất 1 vé khớp ≥ 3 số chính).
+                </div>
+            </div>
+        </div>
+
+        <!-- Top 10 Z Wheel Display Container -->
+        <div id="top10zContainer" class="hidden space-y-6">
+            <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-3">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-brand-border pb-3">
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                        BỂ 10 SỐ TỪ HAI VÉ TOP 10 Z RỜI NHAU:
+                    </span>
+                    <span id="top10zPoolMetrics" class="text-xs font-semibold text-brand-secondary">--</span>
+                </div>
+                <div id="top10zPoolBalls" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Ticket 1 -->
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="flex justify-between items-center border-b border-brand-border pb-3">
+                        <span class="text-sm font-bold text-brand-primary">🎫 VÉ SỐ 1 (TOP 10 Z)</span>
+                        <span id="z1Badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-green-900/40 text-green-300 border border-green-700">Z: --</span>
+                    </div>
+                    <div id="z1Balls" class="flex items-center gap-2"></div>
+                    <div class="text-xs space-y-1 text-gray-400 bg-brand-dark p-3 rounded-xl border border-brand-border">
+                        <div class="flex justify-between"><span>Tổng 5 số (Z_sum):</span><strong id="z1Sum" class="text-gray-200">--</strong></div>
+                        <div class="flex justify-between"><span>Chẵn / Lẻ:</span><span id="z1Parity" class="text-gray-300">--</span></div>
+                        <div class="flex justify-between"><span>Tổng kỳ chưa xuất hiện:</span><span id="z1SkipSum" class="text-brand-secondary">--</span></div>
+                        <div class="flex justify-between"><span>Trùng kỳ trước:</span><span id="z1Repeat" class="text-gray-300">--</span></div>
+                        <div class="flex justify-between"><span>Bộ lọc mô hình:</span><span id="z1QR" class="text-gray-300">--</span></div>
+                    </div>
+                    <button id="btnAddTop10ZT1" onclick="addSingleTop10ZTicketToList(0)" class="w-full py-2.5 bg-brand-primary hover:bg-blue-300 active:scale-95 text-gray-900 font-extrabold rounded-xl transition text-xs md:text-sm flex items-center justify-center gap-1.5 shadow">
+                        ➕ Thêm Vé 1 Vào List
+                    </button>
+                </div>
+
+                <!-- Ticket 2 -->
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="flex justify-between items-center border-b border-brand-border pb-3">
+                        <span class="text-sm font-bold text-brand-primary">🎫 VÉ SỐ 2 (TOP 10 Z)</span>
+                        <span id="z2Badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-green-900/40 text-green-300 border border-green-700">Z: --</span>
+                    </div>
+                    <div id="z2Balls" class="flex items-center gap-2"></div>
+                    <div class="text-xs space-y-1 text-gray-400 bg-brand-dark p-3 rounded-xl border border-brand-border">
+                        <div class="flex justify-between"><span>Tổng 5 số (Z_sum):</span><strong id="z2Sum" class="text-gray-200">--</strong></div>
+                        <div class="flex justify-between"><span>Chẵn / Lẻ:</span><span id="z2Parity" class="text-gray-300">--</span></div>
+                        <div class="flex justify-between"><span>Tổng kỳ chưa xuất hiện:</span><span id="z2SkipSum" class="text-brand-secondary">--</span></div>
+                        <div class="flex justify-between"><span>Trùng kỳ trước:</span><span id="z2Repeat" class="text-gray-300">--</span></div>
+                        <div class="flex justify-between"><span>Bộ lọc mô hình:</span><span id="z2QR" class="text-gray-300">--</span></div>
+                    </div>
+                    <button id="btnAddTop10ZT2" onclick="addSingleTop10ZTicketToList(1)" class="w-full py-2.5 bg-brand-primary hover:bg-blue-300 active:scale-95 text-gray-900 font-extrabold rounded-xl transition text-xs md:text-sm flex items-center justify-center gap-1.5 shadow">
+                        ➕ Thêm Vé 2 Vào List
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-center">
+                <button onclick="copyTop10ZTickets()" class="px-6 py-3 bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white font-extrabold rounded-xl transition shadow-lg text-sm flex items-center gap-2">
+                    📋 Sao Chép 2 Vé Top 10 Z
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Table: Top 10 Z_sum & Number of Draws -->
+        <div id="top10zTableSection" class="bg-brand-card border border-brand-border rounded-2xl p-5 md:p-6 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-brand-border pb-3">
+                <div>
+                    <h3 class="text-sm md:text-base font-extrabold text-brand-secondary flex items-center gap-2">
+                        📋 Bảng Thống Kê Top 10 Điểm Z_sum (<span id="top10zTotalDrawsLabel">{total_draws}</span> Kỳ)
+                    </h3>
+                    <p class="text-[11px] text-gray-400 mt-0.5">
+                        10 mức Z_sum (tổng 5 số) xuất hiện nhiều nhất trong lịch sử hiện có — làm điều kiện lọc cho 2 vé ở trên.
+                    </p>
+                </div>
+            </div>
+            <div class="bg-brand-dark border border-brand-border rounded-xl overflow-x-auto">
+                <table class="w-full text-left text-xs md:text-sm">
+                    <thead class="bg-brand-border text-gray-300 font-bold">
+                        <tr>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Hạng</th>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Tổng (Sum)</th>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Z_sum</th>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Số Kỳ</th>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Tỷ Lệ (%)</th>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Đạt Cổng QR75 + 2-3/3-2</th>
+                        </tr>
+                    </thead>
+                    <tbody id="top10zTableBody" class="divide-y divide-brand-border"></tbody>
+                    <tfoot id="top10zTableFoot" class="bg-brand-border/60 font-bold text-gray-200"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <!-- TAB 3: GENERATOR -->
     <div id="tab-gen" class="tab-content hidden space-y-6">
         <div class="bg-brand-card border border-brand-border rounded-2xl p-5 md:p-6 shadow-xl flex flex-wrap items-center justify-between gap-4">
@@ -649,6 +772,7 @@ html_content = f"""<!DOCTYPE html>
 
             renderHistoryTable();
             renderCharts();
+            renderTop10ZTable();
         }}
 
 
@@ -1029,6 +1153,9 @@ html_content = f"""<!DOCTYPE html>
             if (tabId === 'tab-wheel' && !window.hasGeneratedWheel) {{
                 window.hasGeneratedWheel = handleGenerateWheel();
             }}
+            if (tabId === 'tab-top10-z' && !window.hasGeneratedTop10Z) {{
+                window.hasGeneratedTop10Z = handleGenerateTop10ZWheel();
+            }}
         }}
 
         function fillLatest() {{
@@ -1148,6 +1275,9 @@ html_content = f"""<!DOCTYPE html>
         const MAX_WHEEL_ATTEMPTS = 50000;
         const WHEEL_LIST_STORAGE_KEY = 'vietlott_535_wheel_list';
         let CURRENT_WHEEL_TICKETS = [];
+        let CURRENT_TOP10Z_TICKETS = [];
+        let TOP10_Z_STATS = [];
+        let TOP10_Z_SUMS = new Set();
         let WHEEL_SAVED_LIST = [];
 
         function wheelTicketKey(ticket) {{
@@ -1227,13 +1357,15 @@ html_content = f"""<!DOCTYPE html>
 
         function updateAddWheelButtonState() {{
             const configs = [
-                {{ id: 'btnAddWheelT1', idx: 0, label: '➕ Thêm Vé 1 Vào List' }},
-                {{ id: 'btnAddWheelT2', idx: 1, label: '➕ Thêm Vé 2 Vào List' }}
+                {{ id: 'btnAddWheelT1', list: CURRENT_WHEEL_TICKETS, idx: 0, label: '➕ Thêm Vé 1 Vào List' }},
+                {{ id: 'btnAddWheelT2', list: CURRENT_WHEEL_TICKETS, idx: 1, label: '➕ Thêm Vé 2 Vào List' }},
+                {{ id: 'btnAddTop10ZT1', list: CURRENT_TOP10Z_TICKETS, idx: 0, label: '➕ Thêm Vé 1 Vào List' }},
+                {{ id: 'btnAddTop10ZT2', list: CURRENT_TOP10Z_TICKETS, idx: 1, label: '➕ Thêm Vé 2 Vào List' }}
             ];
-            configs.forEach(({{ id, idx, label }}) => {{
+            configs.forEach(({{ id, list, idx, label }}) => {{
                 const btn = document.getElementById(id);
                 if (!btn) return;
-                const ticket = CURRENT_WHEEL_TICKETS[idx];
+                const ticket = list[idx];
                 if (!ticket) {{
                     btn.disabled = true;
                     btn.innerText = label;
@@ -1540,6 +1672,213 @@ html_content = f"""<!DOCTYPE html>
             const text = `🎯 HAI VÉ 5+1 (hai bộ chính rời nhau đạt QR75 + |Z|≤1.0 + 2L-3C/3L-2C; không tăng xác suất trúng):\nVé 1: ${{t1.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t1.special).padStart(2,'0')}} (Z: ${{formatSignedZ(t1.zSum)}} | SQS: ${{t1.sqs}})\nVé 2: ${{t2.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t2.special).padStart(2,'0')}} (Z: ${{formatSignedZ(t2.zSum)}} | SQS: ${{t2.sqs}})\nNếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp ≥3 số; xác suất vô điều kiện khớp ≥3 số là 9002/324632.`;
             navigator.clipboard.writeText(text).then(() => {{
                 showToast("📋 Đã sao chép 2 vé vào bộ nhớ tạm để mua ngay!");
+            }}).catch(() => {{
+                prompt("Sao chép 2 vé bên dưới:", text);
+            }});
+        }}
+
+        function computeTop10ZStats(draws = DRAWS_DATA) {{
+            const map = new Map();
+            draws.forEach(d => {{
+                const combo = [d.num1, d.num2, d.num3, d.num4, d.num5].map(Number).sort((a, b) => a - b);
+                const sum = combo.reduce((a, b) => a + b, 0);
+                const accepted = scoreMain(combo).modelAccepted;
+                if (!map.has(sum)) {{
+                    map.set(sum, {{
+                        sum,
+                        zSum: ((sum - Z_SUM_MEAN) / Z_SUM_STD).toFixed(2),
+                        count: 0,
+                        gateCount: 0
+                    }});
+                }}
+                const item = map.get(sum);
+                item.count += 1;
+                if (accepted) item.gateCount += 1;
+            }});
+            const ranked = Array.from(map.values()).sort((a, b) => {{
+                if (b.count !== a.count) return b.count - a.count;
+                const da = Math.abs(a.sum - Z_SUM_MEAN);
+                const db = Math.abs(b.sum - Z_SUM_MEAN);
+                if (da !== db) return da - db;
+                return a.sum - b.sum;
+            }});
+            return ranked.slice(0, 10);
+        }}
+
+        function renderTop10ZTable() {{
+            TOP10_Z_STATS = computeTop10ZStats(DRAWS_DATA);
+            TOP10_Z_SUMS = new Set(TOP10_Z_STATS.map(item => item.sum));
+            const totalDraws = DRAWS_DATA.length || 1;
+            const sumDraws = TOP10_Z_STATS.reduce((acc, x) => acc + x.count, 0);
+            const sumGate = TOP10_Z_STATS.reduce((acc, x) => acc + x.gateCount, 0);
+
+            const totalLabel = document.getElementById('top10zTotalDrawsLabel');
+            if (totalLabel) totalLabel.innerText = DRAWS_DATA.length;
+
+            const summaryEl = document.getElementById('top10zSummaryText');
+            if (summaryEl) {{
+                const zList = TOP10_Z_STATS.map(x => `${{formatSignedZ(x.zSum)}} (${{x.sum}})`).join(', ');
+                summaryEl.innerHTML = `Top 10 Z_sum hiện chiếm <strong>${{sumDraws}} / ${{DRAWS_DATA.length}} kỳ (${{(sumDraws / totalDraws * 100).toFixed(2)}}%)</strong> — trong đó <strong>${{sumGate}} kỳ (${{(sumGate / totalDraws * 100).toFixed(2)}}%)</strong> đạt cổng QR75 + 2L-3C/3L-2C. Danh sách Z_sum (Tổng): <span class="text-brand-secondary font-semibold">${{zList}}</span>.`;
+            }}
+
+            const tbody = document.getElementById('top10zTableBody');
+            const tfoot = document.getElementById('top10zTableFoot');
+            if (!tbody || !tfoot) return;
+
+            tbody.innerHTML = TOP10_Z_STATS.map((item, idx) => {{
+                const zNum = Number(item.zSum);
+                const zClass = Math.abs(zNum) <= 0.5
+                    ? 'bg-emerald-900/50 text-emerald-300 border-emerald-700/60'
+                    : 'bg-blue-900/50 text-blue-300 border-blue-700/60';
+                return `
+                    <tr class="hover:bg-brand-border/40 transition">
+                        <td class="p-2.5 md:p-3 font-bold text-gray-400">#${{idx + 1}}</td>
+                        <td class="p-2.5 md:p-3 font-bold text-gray-200">${{item.sum}}</td>
+                        <td class="p-2.5 md:p-3">
+                            <span class="px-2 py-0.5 rounded-lg text-xs font-bold border ${{zClass}}">${{formatSignedZ(item.zSum)}}</span>
+                        </td>
+                        <td class="p-2.5 md:p-3 font-extrabold text-brand-primary">${{item.count}} kỳ</td>
+                        <td class="p-2.5 md:p-3 text-gray-300">${{(item.count / totalDraws * 100).toFixed(2)}}%</td>
+                        <td class="p-2.5 md:p-3 text-brand-secondary font-semibold">${{item.gateCount}} kỳ</td>
+                    </tr>
+                `;
+            }}).join('');
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="p-2.5 md:p-3" colspan="3">Tổng Top 10 Z_sum</td>
+                    <td class="p-2.5 md:p-3 text-brand-primary">${{sumDraws}} kỳ</td>
+                    <td class="p-2.5 md:p-3">${{(sumDraws / totalDraws * 100).toFixed(2)}}%</td>
+                    <td class="p-2.5 md:p-3 text-brand-secondary">${{sumGate}} kỳ (${{(sumGate / totalDraws * 100).toFixed(2)}}%)</td>
+                </tr>
+            `;
+        }}
+
+        function isTop10ZAccepted(sorted) {{
+            const scored = scoreMain(sorted);
+            return scored.modelAccepted && TOP10_Z_SUMS.has(scored.sum);
+        }}
+
+        function handleGenerateTop10ZWheel() {{
+            if (TOP10_Z_SUMS.size === 0) renderTop10ZTable();
+            let t1, t2, sp1, sp2;
+            try {{
+                let accepted = false;
+                for (let attempt = 0; attempt < MAX_WHEEL_ATTEMPTS; attempt++) {{
+                    const numbers = sampleDistinct(10);
+                    const first = numbers.slice(0, 5).sort((a, b) => a - b);
+                    const second = numbers.slice(5, 10).sort((a, b) => a - b);
+                    if (!isTop10ZAccepted(first) || !isTop10ZAccepted(second)) continue;
+                    t1 = first;
+                    t2 = second;
+                    accepted = true;
+                    break;
+                }}
+                if (!accepted) throw new Error(`Không tìm được hai vé rời nhau trong Top 10 Z sau ${{MAX_WHEEL_ATTEMPTS}} lần thử.`);
+                sp1 = chooseSpecialBall();
+                sp2 = chooseSpecialBall();
+            }} catch (err) {{
+                CURRENT_TOP10Z_TICKETS = [];
+                updateAddWheelButtonState();
+                document.getElementById('top10zContainer').classList.add('hidden');
+                showToast(err.message, true);
+                return false;
+            }}
+            const r1 = evaluateCombo(t1);
+            const r2 = evaluateCombo(t2);
+            const bestPool = [...t1, ...t2].sort((a, b) => a - b);
+
+            CURRENT_TOP10Z_TICKETS = [
+                {{ nums: t1, special: sp1, sqs: r1.sqs, sum: r1.sum, zSum: r1.zSum, entropy: r1.entropy }},
+                {{ nums: t2, special: sp2, sqs: r2.sqs, sum: r2.sum, zSum: r2.zSum, entropy: r2.entropy }}
+            ];
+            updateAddWheelButtonState();
+
+            document.getElementById('top10zContainer').classList.remove('hidden');
+
+            const poolBalls = document.getElementById('top10zPoolBalls');
+            poolBalls.innerHTML = '';
+            bestPool.forEach(n => {{
+                const sp = document.createElement('span');
+                sp.className = 'ball ball-main ball-sm';
+                sp.innerText = String(n).padStart(2, '0');
+                poolBalls.appendChild(sp);
+            }});
+
+            const poolSkips = bestPool.map(x => EVAL_CONTEXT.skips[x]);
+            const meanSkip = (poolSkips.reduce((a,b)=>a+b,0) / 10).toFixed(1);
+            document.getElementById('top10zPoolMetrics').innerText = `TB kỳ chưa xuất hiện: ${{meanSkip}} · Chẵn/Lẻ: ${{bestPool.filter(x=>x%2===0).length}}C/${{bestPool.filter(x=>x%2!==0).length}}L`;
+
+            const renderTicketCard = (nums, sp, r, prefix) => {{
+                const ctn = document.getElementById(prefix + 'Balls');
+                ctn.innerHTML = '';
+                nums.forEach(n => {{
+                    const s = document.createElement('span');
+                    s.className = 'ball ball-main ball-sm';
+                    s.innerText = String(n).padStart(2, '0');
+                    ctn.appendChild(s);
+                }});
+                const sep = document.createElement('span');
+                sep.className = 'font-bold text-brand-accent px-1';
+                sep.innerText = '|';
+                ctn.appendChild(sep);
+                const sSp = document.createElement('span');
+                sSp.className = 'ball ball-special ball-sm';
+                sSp.innerText = String(sp).padStart(2, '0');
+                ctn.appendChild(sSp);
+
+                const rankIdx = TOP10_Z_STATS.findIndex(item => item.sum === r.sum);
+                const rankLabel = rankIdx >= 0 ? `Top #${{rankIdx + 1}} · Z=${{formatSignedZ(r.zSum)}}` : `Z=${{formatSignedZ(r.zSum)}}`;
+                document.getElementById(prefix + 'Badge').innerText = rankLabel;
+                document.getElementById(prefix + 'Sum').innerText = `${{r.sum}} (Z=${{formatSignedZ(r.zSum)}})`;
+                document.getElementById(prefix + 'Parity').innerText = `${{r.odds}}L - ${{r.evens}}C`;
+                document.getElementById(prefix + 'SkipSum').innerText = `${{r.skipSum}} kỳ`;
+                document.getElementById(prefix + 'Repeat').innerText = `${{r.repeatCount}} số trùng`;
+                document.getElementById(prefix + 'QR').innerText = `QR75 (${{r.d2Theo}}) · SQS ${{r.sqs.toFixed(1)}}`;
+            }};
+
+            renderTicketCard(t1, sp1, r1, 'z1');
+            renderTicketCard(t2, sp2, r2, 'z2');
+
+            showToast("Đã chọn hai bộ rời nhau nằm trong Top 10 Z_sum + QR75 + 2L-3C/3L-2C.");
+            return true;
+        }}
+
+        function addSingleTop10ZTicketToList(ticketIdx) {{
+            const ticket = CURRENT_TOP10Z_TICKETS[ticketIdx];
+            if (!ticket) {{
+                showToast("Hãy tạo 2 vé Top 10 Z trước khi thêm vào danh sách.", true);
+                return;
+            }}
+            const enriched = enrichWheelTicket(ticket);
+            const key = wheelTicketKey(enriched);
+            if (WHEEL_SAVED_LIST.some(item => wheelTicketKey(item) === key)) {{
+                showToast(`Vé ${{ticketIdx + 1}} (Top 10 Z) đã có trong danh sách rồi!`);
+                return;
+            }}
+            const now = new Date();
+            const addedAt = `${{String(now.getHours()).padStart(2, '0')}}:${{String(now.getMinutes()).padStart(2, '0')}}`;
+            WHEEL_SAVED_LIST.push({{
+                id: Date.now(),
+                addedAt,
+                ...enriched
+            }});
+            const ok = saveWheelList();
+            renderWheelList();
+            if (ok) {{
+                showToast(`✅ Đã thêm Vé ${{ticketIdx + 1}} (Top 10 Z) vào danh sách (#${{WHEEL_SAVED_LIST.length}} | Z=${{formatSignedZ(enriched.zSum)}})!`);
+            }} else {{
+                showToast(`⚠️ Đã thêm Vé ${{ticketIdx + 1}} vào danh sách (trình duyệt đang chặn lưu lâu dài).`, true);
+            }}
+        }}
+
+        function copyTop10ZTickets() {{
+            if (CURRENT_TOP10Z_TICKETS.length < 2) return;
+            const t1 = CURRENT_TOP10Z_TICKETS[0];
+            const t2 = CURRENT_TOP10Z_TICKETS[1];
+            const text = `🏆 HAI VÉ 5+1 TOP 10 Z (hai bộ chính rời nhau đạt Top 10 Z_sum + QR75 + 2L-3C/3L-2C):\nVé 1: ${{t1.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t1.special).padStart(2,'0')}} (Tổng: ${{t1.sum}} | Z: ${{formatSignedZ(t1.zSum)}} | SQS: ${{t1.sqs}})\nVé 2: ${{t2.nums.map(x=>String(x).padStart(2,'0')).join(' ')}} | ĐB: ${{String(t2.special).padStart(2,'0')}} (Tổng: ${{t2.sum}} | Z: ${{formatSignedZ(t2.zSum)}} | SQS: ${{t2.sqs}})`;
+            navigator.clipboard.writeText(text).then(() => {{
+                showToast("📋 Đã sao chép 2 vé Top 10 Z vào bộ nhớ tạm!");
             }}).catch(() => {{
                 prompt("Sao chép 2 vé bên dưới:", text);
             }});
