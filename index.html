@@ -242,25 +242,31 @@
 
     <!-- TAB 1: EVALUATE -->
     <div id="tab-eval" class="tab-content space-y-6">
-        <div class="bg-brand-card border border-brand-border rounded-2xl p-5 md:p-6 shadow-xl">
-            <h2 class="text-base md:text-lg font-bold text-brand-primary mb-3">Chấm điểm SQS thực nghiệm cho 5 số chính (số đặc biệt không ảnh hưởng điểm)</h2>
-            <div class="flex flex-wrap items-center gap-2 md:gap-3">
-                <input id="num1" type="number" min="1" max="35" placeholder="01" class="w-12 md:w-16 h-11 md:h-12 text-center text-lg md:text-xl font-bold bg-brand-dark border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none">
-                <input id="num2" type="number" min="1" max="35" placeholder="02" class="w-12 md:w-16 h-11 md:h-12 text-center text-lg md:text-xl font-bold bg-brand-dark border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none">
-                <input id="num3" type="number" min="1" max="35" placeholder="03" class="w-12 md:w-16 h-11 md:h-12 text-center text-lg md:text-xl font-bold bg-brand-dark border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none">
-                <input id="num4" type="number" min="1" max="35" placeholder="04" class="w-12 md:w-16 h-11 md:h-12 text-center text-lg md:text-xl font-bold bg-brand-dark border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none">
-                <input id="num5" type="number" min="1" max="35" placeholder="05" class="w-12 md:w-16 h-11 md:h-12 text-center text-lg md:text-xl font-bold bg-brand-dark border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none">
-                
-                <span class="text-xl md:text-2xl font-bold text-brand-accent px-0.5">|</span>
-                
-                <input id="numSpecial" type="number" min="1" max="12" placeholder="ĐB" class="w-14 md:w-16 h-11 md:h-12 text-center text-lg md:text-xl font-bold bg-brand-dark border-2 border-brand-accent text-brand-accent rounded-xl focus:outline-none">
-
-                <button onclick="handleEvaluate()" class="w-full sm:w-auto px-5 h-11 md:h-12 bg-brand-primary text-gray-900 font-bold rounded-xl hover:bg-blue-300 active:scale-95 transition shadow-lg mt-2 sm:mt-0">
-                    🚀 Xem Điểm SQS
-                </button>
-                <button onclick="fillLatest()" class="w-full sm:w-auto px-4 h-11 md:h-12 bg-slate-800 hover:bg-slate-700 text-gray-300 font-bold rounded-xl transition text-xs md:text-sm">
-                    Kỳ Mới Nhất
-                </button>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-5 md:p-6 shadow-xl space-y-3">
+            <h2 class="text-base md:text-lg font-bold text-brand-primary">Đánh giá cấu trúc bộ số (nhập liền 12 chữ số hoặc cách nhau)</h2>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="relative flex-1">
+                    <input id="evalRawInput" type="text" inputmode="numeric" autocomplete="off"
+                           oninput="updateEvalPreview()"
+                           onkeydown="if (event.key === 'Enter') handleEvaluate()"
+                           placeholder="VD: 051920243501 (12 chữ số) hoặc 05 19 20 24 35 | 01"
+                           class="w-full h-12 pl-4 pr-10 text-base md:text-lg font-mono font-bold tracking-wider bg-brand-dark border border-brand-border rounded-xl focus:border-brand-primary focus:outline-none text-gray-100 placeholder-gray-500">
+                    <button type="button" onclick="clearEvalInput()" title="Xóa nhanh"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-gray-400 hover:text-white hover:bg-brand-border transition text-sm font-bold">
+                        ✕
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="handleEvaluate()" class="flex-1 sm:flex-none px-5 h-12 bg-brand-primary text-gray-900 font-bold rounded-xl hover:bg-blue-300 active:scale-95 transition shadow-lg whitespace-nowrap">
+                        🚀 Xem Điểm
+                    </button>
+                    <button onclick="fillLatest()" class="flex-1 sm:flex-none px-4 h-12 bg-slate-800 hover:bg-slate-700 text-gray-300 font-bold rounded-xl transition text-xs md:text-sm whitespace-nowrap">
+                        Kỳ Mới Nhất
+                    </button>
+                </div>
+            </div>
+            <div id="evalParsePreview" class="text-xs text-gray-400 flex flex-wrap items-center gap-2">
+                <span>Hỗ trợ nhập liền <strong>12 chữ số</strong> (5 số chính + ĐB, vd <code>051920243501</code>), <strong>10 chữ số</strong> (chỉ 5 số chính), hoặc tách bằng dấu cách / <code>|</code>.</span>
             </div>
         </div>
 
@@ -479,13 +485,16 @@
 
             <div class="bg-blue-950/40 border border-blue-800/60 rounded-xl p-4 text-xs md:text-sm text-blue-200 space-y-1.5">
                 <div class="font-extrabold flex items-center gap-1.5 text-blue-300">
-                    📊 TÓM TẮT VÙNG LỌC TOP 10 Z_SUM:
+                    💡 BẢO ĐẢM CÓ ĐIỀU KIỆN (BỂ 10 SỐ) &amp; TÓM TẮT TOP 10 Z_SUM:
                 </div>
+                <p>
+                    Hai vé chứa hai nhóm 5 số chính rời nhau trong bể 10 số. <strong>Nếu cả 5 số chính quay ra đều nằm trong bể 10 số này</strong>, ít nhất một vé <strong>chắc chắn khớp ≥ 3 số chính (100%)</strong>. Với hai vé cố định, xác suất vô điều kiện có ít nhất một vé khớp ≥ 3 số chính là 9002/324632 ≈ 2,773% (không phải 100%).
+                </p>
                 <p id="top10zSummaryText">
                     Đang tính thống kê Top 10 Z_sum từ dữ liệu lịch sử...
                 </p>
                 <div class="text-[11px] text-blue-400 font-semibold">
-                    Bảng Top 10 tự động cập nhật theo toàn bộ kỳ quay hiện có. Do các kỳ quay độc lập, lọc trong Top 10 Z_sum là chiến thuật chọn cấu trúc số, không làm tăng xác suất trúng của từng vé đơn lẻ (1/3.895.584 cho 5+1; 9002/324632 ≈ 2,773% cho ít nhất 1 vé khớp ≥ 3 số chính).
+                    Bảng Top 10 tự động cập nhật theo toàn bộ kỳ quay hiện có. Do các kỳ quay độc lập, lọc trong Top 10 Z_sum là chiến thuật chọn cấu trúc số, không làm tăng xác suất trúng của từng vé đơn lẻ (1/3.895.584 cho 5+1).
                 </div>
             </div>
         </div>
@@ -1143,44 +1152,107 @@
             }
         }
 
+        function parseEvalInput(raw) {
+            if (!raw || !raw.trim()) {
+                return { ok: false, error: "Vui lòng nhập 12 chữ số (vd: 051920243501) hoặc 5–6 số cách nhau." };
+            }
+            const cleaned = raw.trim().replace(/^v[eé]\s*\d+\s*[:.-]?/i, '').trim();
+            const tokens = cleaned.match(/\d+/g) || [];
+            let nums = null;
+            let spec = null;
+
+            if (tokens.length === 1 && (tokens[0].length === 12 || tokens[0].length === 10)) {
+                const s = tokens[0];
+                const pairs = [];
+                for (let i = 0; i < s.length; i += 2) {
+                    pairs.push(parseInt(s.slice(i, i + 2), 10));
+                }
+                nums = pairs.slice(0, 5);
+                spec = pairs.length === 6 ? pairs[5] : null;
+            } else if (tokens.length === 2 && tokens[0].length === 10 && tokens[1].length <= 2) {
+                const s = tokens[0];
+                nums = [];
+                for (let i = 0; i < 10; i += 2) {
+                    nums.push(parseInt(s.slice(i, i + 2), 10));
+                }
+                spec = parseInt(tokens[1], 10);
+            } else if (tokens.length === 5 || tokens.length === 6) {
+                nums = tokens.slice(0, 5).map(t => parseInt(t, 10));
+                spec = tokens.length === 6 ? parseInt(tokens[5], 10) : null;
+            } else {
+                const digitLen = (cleaned.match(/\d/g) || []).length;
+                return {
+                    ok: false,
+                    error: `Cần đúng 12 chữ số viết liền (hoặc 10 chữ số không ĐB, hoặc 5–6 số cách nhau). Hiện có ${digitLen} chữ số.`
+                };
+            }
+
+            for (const x of nums) {
+                if (!Number.isInteger(x) || x < 1 || x > 35) {
+                    return { ok: false, error: `Số chính "${x}" không hợp lệ — 5 số chính phải từ 01 đến 35.` };
+                }
+            }
+            if (new Set(nums).size !== 5) {
+                return { ok: false, error: "5 số chính không được trùng nhau." };
+            }
+            if (spec !== null && (!Number.isInteger(spec) || spec < 1 || spec > 12)) {
+                return { ok: false, error: `Số đặc biệt "${spec}" không hợp lệ — phải từ 01 đến 12.` };
+            }
+            return { ok: true, nums, spec };
+        }
+
+        function updateEvalPreview() {
+            const inputEl = document.getElementById('evalRawInput');
+            const previewEl = document.getElementById('evalParsePreview');
+            if (!inputEl || !previewEl) return;
+            const raw = inputEl.value.trim();
+            if (!raw) {
+                previewEl.innerHTML = '<span>Hỗ trợ nhập liền <strong>12 chữ số</strong> (5 số chính + ĐB, vd <code>051920243501</code>), <strong>10 chữ số</strong> (chỉ 5 số chính), hoặc tách bằng dấu cách / <code>|</code>.</span>';
+                return;
+            }
+            const parsed = parseEvalInput(raw);
+            if (parsed.ok) {
+                const mainStr = parsed.nums.map(x => String(x).padStart(2, '0')).join(' ');
+                const spStr = parsed.spec !== null ? ` <span class="text-brand-accent font-bold">| ĐB: ${String(parsed.spec).padStart(2, '0')}</span>` : '';
+                previewEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ Đã nhận diện: <strong class="text-gray-100">${mainStr}</strong>${spStr}</span>`;
+            } else {
+                previewEl.innerHTML = `<span class="text-amber-400">${parsed.error}</span>`;
+            }
+        }
+
+        function clearEvalInput() {
+            const inputEl = document.getElementById('evalRawInput');
+            if (inputEl) {
+                inputEl.value = '';
+                inputEl.focus();
+            }
+            updateEvalPreview();
+        }
+
         function fillLatest() {
             if (DRAWS_DATA.length > 0) {
                 const latest = DRAWS_DATA[0];
-                document.getElementById('num1').value = latest.num1;
-                document.getElementById('num2').value = latest.num2;
-                document.getElementById('num3').value = latest.num3;
-                document.getElementById('num4').value = latest.num4;
-                document.getElementById('num5').value = latest.num5;
-                document.getElementById('numSpecial').value = latest.special;
+                const raw12 = [latest.num1, latest.num2, latest.num3, latest.num4, latest.num5, latest.special]
+                    .map(x => String(x).padStart(2, '0'))
+                    .join('');
+                const inputEl = document.getElementById('evalRawInput');
+                if (inputEl) inputEl.value = raw12;
+                updateEvalPreview();
                 handleEvaluate();
             }
         }
 
         function handleEvaluate() {
-            const n1 = document.getElementById('num1').value;
-            const n2 = document.getElementById('num2').value;
-            const n3 = document.getElementById('num3').value;
-            const n4 = document.getElementById('num4').value;
-            const n5 = document.getElementById('num5').value;
-            const spec = document.getElementById('numSpecial').value;
-
-            const nums = [n1, n2, n3, n4, n5].map(Number);
-            for (const x of nums) {
-                if (!Number.isInteger(x) || x < 1 || x > 35) {
-                    showToast("Vui lòng điền đủ 5 số chính từ 1 đến 35", true);
-                    return;
-                }
-            }
-            if (new Set(nums).size !== 5) {
-                showToast("5 số chính không được trùng nhau", true);
+            const raw = (document.getElementById('evalRawInput') || { value: '' }).value;
+            const parsed = parseEvalInput(raw);
+            if (!parsed.ok) {
+                showToast(parsed.error, true);
+                updateEvalPreview();
                 return;
             }
-            if (spec && (!Number.isInteger(Number(spec)) || Number(spec) < 1 || Number(spec) > 12)) {
-                showToast("Số đặc biệt phải là số nguyên từ 1 đến 12", true);
-                return;
-            }
+            const { nums, spec } = parsed;
 
-            const res = evaluateCombo(nums, spec ? Number(spec) : null);
+            const res = evaluateCombo(nums, spec);
             document.getElementById('evalResultCard').classList.remove('hidden');
 
             const sqsEl = document.getElementById('resSQS');
@@ -1866,7 +1938,8 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
             const t2 = CURRENT_TOP10Z_TICKETS[1];
             const text = `🏆 HAI VÉ 5+1 TOP 10 Z (hai bộ chính rời nhau đạt Top 10 Z_sum + QR75 + 2L-3C/3L-2C):
 Vé 1: ${t1.nums.map(x=>String(x).padStart(2,'0')).join(' ')} | ĐB: ${String(t1.special).padStart(2,'0')} (Tổng: ${t1.sum} | Z: ${formatSignedZ(t1.zSum)} | SQS: ${t1.sqs})
-Vé 2: ${t2.nums.map(x=>String(x).padStart(2,'0')).join(' ')} | ĐB: ${String(t2.special).padStart(2,'0')} (Tổng: ${t2.sum} | Z: ${formatSignedZ(t2.zSum)} | SQS: ${t2.sqs})`;
+Vé 2: ${t2.nums.map(x=>String(x).padStart(2,'0')).join(' ')} | ĐB: ${String(t2.special).padStart(2,'0')} (Tổng: ${t2.sum} | Z: ${formatSignedZ(t2.zSum)} | SQS: ${t2.sqs})
+Nếu cả 5 số chính quay ra nằm trong bể 10 số thì ít nhất một vé chắc chắn khớp ≥ 3 số chính; xác suất vô điều kiện khớp ≥ 3 số là 9002/324632 (≈ 2,773%).`;
             navigator.clipboard.writeText(text).then(() => {
                 showToast("📋 Đã sao chép 2 vé Top 10 Z vào bộ nhớ tạm!");
             }).catch(() => {
