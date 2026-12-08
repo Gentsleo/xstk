@@ -608,7 +608,7 @@
     <!-- TAB 4: HISTORY -->
     <div id="tab-history" class="tab-content hidden space-y-4">
         <div class="bg-brand-card border border-brand-border rounded-2xl p-3 md:p-4 shadow-xl flex gap-3">
-            <input id="historySearch" oninput="filterHistory()" type="text" placeholder="Tìm theo kỳ (vd: 00965) hoặc ngày (vd: 24/10/2026)..." class="flex-1 p-2.5 md:p-3 bg-brand-dark border border-brand-border rounded-xl focus:outline-none text-xs md:text-sm">
+            <input id="historySearch" oninput="filterHistory()" type="text" placeholder="Tìm theo kỳ (vd: 01056), ngày (vd: 08/12/2026) hoặc điểm Z (vd: +0.61)..." class="flex-1 p-2.5 md:p-3 bg-brand-dark border border-brand-border rounded-xl focus:outline-none text-xs md:text-sm">
         </div>
         <div class="bg-brand-card border border-brand-border rounded-2xl shadow-xl overflow-x-auto max-h-[600px] overflow-y-auto">
             <table class="w-full text-left text-xs md:text-sm">
@@ -622,6 +622,7 @@
                         <th class="p-2.5 md:p-3">Số 4</th>
                         <th class="p-2.5 md:p-3">Số 5</th>
                         <th class="p-2.5 md:p-3 text-brand-accent">Số ĐB</th>
+                        <th class="p-2.5 md:p-3 text-brand-primary whitespace-nowrap">Điểm Z</th>
                     </tr>
                 </thead>
                 <tbody id="historyTableBody" class="divide-y divide-brand-border"></tbody>
@@ -1997,7 +1998,17 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì ít nhất một 
 
         function renderHistoryTable() {
             const tbody = document.getElementById('historyTableBody');
-            tbody.innerHTML = DRAWS_DATA.map(d => `
+            tbody.innerHTML = DRAWS_DATA.map(d => {
+                const sum = Number(d.num1) + Number(d.num2) + Number(d.num3) + Number(d.num4) + Number(d.num5);
+                const zVal = (sum - Z_SUM_MEAN) / Z_SUM_STD;
+                const zText = formatSignedZ(zVal);
+                const zAbs = Math.abs(zVal);
+                const zClass = zAbs <= 1.0
+                    ? 'bg-emerald-900/50 text-emerald-300 border-emerald-700/60'
+                    : (zAbs <= 1.5
+                        ? 'bg-amber-900/50 text-amber-300 border-amber-700/60'
+                        : 'bg-rose-900/50 text-rose-300 border-rose-700/60');
+                return `
                 <tr class="hover:bg-brand-border/40 transition">
                     <td class="p-2.5 md:p-3 font-semibold text-brand-secondary">#${d.draw_code}</td>
                     <td class="p-2.5 md:p-3 text-gray-400">${d.date}</td>
@@ -2007,8 +2018,12 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì ít nhất một 
                     <td class="p-2.5 md:p-3 font-bold">${String(d.num4).padStart(2,'0')}</td>
                     <td class="p-2.5 md:p-3 font-bold">${String(d.num5).padStart(2,'0')}</td>
                     <td class="p-2.5 md:p-3 font-bold text-brand-accent">${String(d.special).padStart(2,'0')}</td>
+                    <td class="p-2.5 md:p-3 whitespace-nowrap" title="Tổng 5 số = ${sum}">
+                        <span class="px-2 py-0.5 rounded-lg text-xs font-bold border ${zClass}">${zText}</span>
+                    </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function filterHistory() {

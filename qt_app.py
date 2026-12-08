@@ -14,7 +14,7 @@ from PyQt5.QtGui import QFont, QColor, QPixmap, QIcon
 # Import evaluation logic
 from qr_filter import (
     ALLOWED_ODDS, CALIBRATION_LAST_DRAW, MAX_SUGGESTIONS, MAX_Z_ABS,
-    MIN_ENTROPY, MIN_SQS, QR75_THRESHOLD,
+    MIN_ENTROPY, MIN_SQS, QR75_THRESHOLD, Z_SUM_MEAN, Z_SUM_STD,
     evaluate_combination, suggest_model,
 )
 
@@ -385,8 +385,8 @@ class XSTKMainWindow(QMainWindow):
         layout.addLayout(search_layout)
 
         self.table_history = QTableWidget()
-        self.table_history.setColumnCount(8)
-        self.table_history.setHorizontalHeaderLabels(["Kỳ Quay", "Ngày", "Số 1", "Số 2", "Số 3", "Số 4", "Số 5", "Số ĐB"])
+        self.table_history.setColumnCount(9)
+        self.table_history.setHorizontalHeaderLabels(["Kỳ Quay", "Ngày", "Số 1", "Số 2", "Số 3", "Số 4", "Số 5", "Số ĐB", "Điểm Z"])
         self.table_history.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         layout.addWidget(self.table_history)
 
@@ -416,6 +416,10 @@ class XSTKMainWindow(QMainWindow):
             item_sp = QTableWidgetItem(f"{r[7]:02d}")
             item_sp.setForeground(QColor("#f38ba8"))
             self.table_history.setItem(r_idx, 7, item_sp)
+            z_val = (sum(r[2:7]) - Z_SUM_MEAN) / Z_SUM_STD
+            item_z = QTableWidgetItem(f"{z_val:+.2f}")
+            item_z.setForeground(QColor("#a6e3a1" if abs(z_val) <= 1.0 else ("#f9e2af" if abs(z_val) <= 1.5 else "#f38ba8")))
+            self.table_history.setItem(r_idx, 8, item_z)
 
     def filter_history(self, text):
         if not hasattr(self, "history_cache"):
@@ -424,7 +428,11 @@ class XSTKMainWindow(QMainWindow):
         if not query:
             self.display_history_rows(self.history_cache)
             return
-        filtered = [r for r in self.history_cache if query in r[0].lower() or query in r[1].lower()]
+        filtered = [
+            r for r in self.history_cache
+            if query in r[0].lower() or query in r[1].lower()
+            or query in f"{(sum(r[2:7]) - Z_SUM_MEAN) / Z_SUM_STD:+.2f}"
+        ]
         self.display_history_rows(filtered)
 
     # ------------------ TAB 4: BIỂU ĐỒ THỐNG KÊ ------------------
