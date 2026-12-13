@@ -595,6 +595,8 @@ html_content = f"""<!DOCTYPE html>
                             <th class="p-2.5 md:p-3 whitespace-nowrap">Số Kỳ</th>
                             <th class="p-2.5 md:p-3 whitespace-nowrap">Tỷ Lệ (%)</th>
                             <th class="p-2.5 md:p-3 whitespace-nowrap">Đạt Cổng QR75 + 2-3/3-2</th>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Trung Vị SQS (P25–P75)</th>
+                            <th class="p-2.5 md:p-3 whitespace-nowrap">Trung Vị H (P25–P75)</th>
                         </tr>
                     </thead>
                     <tbody id="top10zTableBody" class="divide-y divide-brand-border"></tbody>
@@ -1750,25 +1752,65 @@ html_content = f"""<!DOCTYPE html>
             }});
         }}
 
+        function calcQuantiles(sortedArr) {{
+            const n = sortedArr.length;
+            if (!n) return {{ p25: 0, median: 0, p75: 0 }};
+            const mid = Math.floor(n / 2);
+            const median = n % 2 === 1 ? sortedArr[mid] : (sortedArr[mid - 1] + sortedArr[mid]) / 2;
+            const p25 = sortedArr[Math.floor(n * 0.25)];
+            const p75 = sortedArr[Math.min(n - 1, Math.floor(n * 0.75))];
+            return {{ p25, median, p75 }};
+        }}
+
         function computeTop10ZStats(draws = DRAWS_DATA) {{
             const map = new Map();
             draws.forEach(d => {{
                 const combo = [d.num1, d.num2, d.num3, d.num4, d.num5].map(Number).sort((a, b) => a - b);
                 const sum = combo.reduce((a, b) => a + b, 0);
-                const accepted = scoreMain(combo).modelAccepted;
+                const scored = scoreMain(combo);
                 if (!map.has(sum)) {{
                     map.set(sum, {{
                         sum,
                         zSum: ((sum - Z_SUM_MEAN) / Z_SUM_STD).toFixed(2),
                         count: 0,
-                        gateCount: 0
+                        gateCount: 0,
+                        sqsList: [],
+                        gateSqsList: [],
+                        hList: [],
+                        gateHList: []
                     }});
                 }}
                 const item = map.get(sum);
                 item.count += 1;
-                if (accepted) item.gateCount += 1;
+                item.sqsList.push(scored.sqs);
+                item.hList.push(scored.entropy);
+                if (scored.modelAccepted) {{
+                    item.gateCount += 1;
+                    item.gateSqsList.push(scored.sqs);
+                    item.gateHList.push(scored.entropy);
+                }}
             }});
-            const ranked = Array.from(map.values()).sort((a, b) => {{
+            const ranked = Array.from(map.values()).map(item => {{
+                item.sqsList.sort((a, b) => a - b);
+                item.gateSqsList.sort((a, b) => a - b);
+                item.hList.sort((a, b) => a - b);
+                item.gateHList.sort((a, b) => a - b);
+                const qAll = calcQuantiles(item.sqsList);
+                const qGate = calcQuantiles(item.gateSqsList);
+                const qH = calcQuantiles(item.hList);
+                const qGateH = calcQuantiles(item.gateHList);
+                return {{
+                    ...item,
+                    sqsMedian: qAll.median,
+                    sqsP25: qAll.p25,
+                    sqsP75: qAll.p75,
+                    gateSqsMedian: qGate.median,
+                    hMedian: qH.median,
+                    hP25: qH.p25,
+                    hP75: qH.p75,
+                    gateHMedian: qGateH.median
+                }};
+            }}).sort((a, b) => {{
                 if (b.count !== a.count) return b.count - a.count;
                 const da = Math.abs(a.sum - Z_SUM_MEAN);
                 const db = Math.abs(b.sum - Z_SUM_MEAN);
@@ -1784,6 +1826,14 @@ html_content = f"""<!DOCTYPE html>
             const totalDraws = DRAWS_DATA.length || 1;
             const sumDraws = TOP10_Z_STATS.reduce((acc, x) => acc + x.count, 0);
             const sumGate = TOP10_Z_STATS.reduce((acc, x) => acc + x.gateCount, 0);
+            const allTop10Sqs = TOP10_Z_STATS.flatMap(x => x.sqsList).sort((a, b) => a - b);
+            const allTop10GateSqs = TOP10_Z_STATS.flatMap(x => x.gateSqsList).sort((a, b) => a - b);
+            const allTop10H = TOP10_Z_STATS.flatMap(x => x.hList).sort((a, b) => a - b);
+            const allTop10GateH = TOP10_Z_STATS.flatMap(x => x.gateHList).sort((a, b) => a - b);
+            const overallQ = calcQuantiles(allTop10Sqs);
+            const overallGateQ = calcQuantiles(allTop10GateSqs);
+            const overallHQ = calcQuantiles(allTop10H);
+            const overallGateHQ = calcQuantiles(allTop10GateH);
 
             const totalLabel = document.getElementById('top10zTotalDrawsLabel');
             if (totalLabel) totalLabel.innerText = DRAWS_DATA.length;
@@ -1803,6 +1853,8 @@ html_content = f"""<!DOCTYPE html>
                 const zClass = Math.abs(zNum) <= 0.5
                     ? 'bg-emerald-900/50 text-emerald-300 border-emerald-700/60'
                     : 'bg-blue-900/50 text-blue-300 border-blue-700/60';
+                const gateTip = item.gateCount > 0 ? `Trung vị SQS nhóm đạt cổng QR75: ${{item.gateSqsMedian.toFixed(1)}}` : 'Chưa có kỳ đạt cổng';
+                const gateHTip = item.gateCount > 0 ? `Trung vị H nhóm đạt cổng QR75: ${{item.gateHMedian.toFixed(3)}}` : 'Chưa có kỳ đạt cổng';
                 return `
                     <tr class="hover:bg-brand-border/40 transition">
                         <td class="p-2.5 md:p-3 font-bold text-gray-400">#${{idx + 1}}</td>
@@ -1813,6 +1865,14 @@ html_content = f"""<!DOCTYPE html>
                         <td class="p-2.5 md:p-3 font-extrabold text-brand-primary">${{item.count}} kỳ</td>
                         <td class="p-2.5 md:p-3 text-gray-300">${{(item.count / totalDraws * 100).toFixed(2)}}%</td>
                         <td class="p-2.5 md:p-3 text-brand-secondary font-semibold">${{item.gateCount}} kỳ</td>
+                        <td class="p-2.5 md:p-3 whitespace-nowrap" title="${{gateTip}}">
+                            <strong class="text-amber-300">${{item.sqsMedian.toFixed(1)}}</strong>
+                            <span class="text-[11px] text-gray-400 ml-1">(${{item.sqsP25.toFixed(1)}}–${{item.sqsP75.toFixed(1)}})</span>
+                        </td>
+                        <td class="p-2.5 md:p-3 whitespace-nowrap" title="${{gateHTip}}">
+                            <strong class="text-cyan-300">${{item.hMedian.toFixed(3)}}</strong>
+                            <span class="text-[11px] text-gray-400 ml-1">(${{item.hP25.toFixed(2)}}–${{item.hP75.toFixed(2)}})</span>
+                        </td>
                     </tr>
                 `;
             }}).join('');
@@ -1823,6 +1883,14 @@ html_content = f"""<!DOCTYPE html>
                     <td class="p-2.5 md:p-3 text-brand-primary">${{sumDraws}} kỳ</td>
                     <td class="p-2.5 md:p-3">${{(sumDraws / totalDraws * 100).toFixed(2)}}%</td>
                     <td class="p-2.5 md:p-3 text-brand-secondary">${{sumGate}} kỳ (${{(sumGate / totalDraws * 100).toFixed(2)}}%)</td>
+                    <td class="p-2.5 md:p-3 whitespace-nowrap" title="Trung vị SQS nhóm đạt cổng QR75: ${{overallGateQ.median.toFixed(1)}}">
+                        <strong class="text-amber-300">${{overallQ.median.toFixed(1)}}</strong>
+                        <span class="text-[11px] text-gray-400 ml-1">(${{overallQ.p25.toFixed(1)}}–${{overallQ.p75.toFixed(1)}})</span>
+                    </td>
+                    <td class="p-2.5 md:p-3 whitespace-nowrap" title="Trung vị H nhóm đạt cổng QR75: ${{overallGateHQ.median.toFixed(3)}}">
+                        <strong class="text-cyan-300">${{overallHQ.median.toFixed(3)}}</strong>
+                        <span class="text-[11px] text-gray-400 ml-1">(${{overallHQ.p25.toFixed(2)}}–${{overallHQ.p75.toFixed(2)}})</span>
+                    </td>
                 </tr>
             `;
         }}
