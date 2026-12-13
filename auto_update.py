@@ -18,6 +18,17 @@ JSON_PATH = os.path.join(BASE_DIR, "vietlott_535.json")
 LOG_PATH = os.path.join(BASE_DIR, "auto_update.log")
 
 DETAIL_RESULT_URL = "https://vietlott.vn/vi/trung-thuong/ket-qua-trung-thuong/535?id={draw_code}&nocatche=1"
+BACKUP_XOSOMINHNGOC_URL = "https://xosominhngoc.net.vn/kqxs-lotto-535"
+BACKUP_KETQUADIENTOAN_URL = "https://www.ketquadientoan.com/ket-qua-xo-so-dien-toan-lotto-535.html"
+BACKUP_XSMN_URL = "https://xsmn.mobi/xs-lotto-5-35.html"
+HTTP_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/125.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8",
+}
 MAX_DETAIL_LOOKAHEAD = 100
 MAX_LISTING_PAGES = 11
 
@@ -161,6 +172,149 @@ def fetch_new_draws_from_detail_pages(local_max):
         new_draws.append(draw)
     raise RuntimeError(f"More than {MAX_DETAIL_LOOKAHEAD} new draws require a full resync")
 
+def _build_validated_draw(draw_id, date_str, raw_balls, source_label):
+    if not isinstance(draw_id, int) or draw_id < 1:
+        raise ValueError(f"{source_label}: invalid draw_id {draw_id!r}")
+    try:
+        datetime.datetime.strptime(date_str, "%d/%m/%Y")
+    except ValueError as exc:
+        raise ValueError(f"{source_label}: invalid date {date_str!r} for #{draw_id:05d}") from exc
+    if len(raw_balls) != 6 or any(not re.fullmatch(r"\d{1,2}", str(b).strip()) for b in raw_balls):
+        raise ValueError(f"{source_label}: invalid ball tokens for #{draw_id:05d}")
+    mains = [int(str(b).strip()) for b in raw_balls[:5]]
+    special = int(str(raw_balls[5]).strip())
+    if len(set(mains)) != 5 or any(not 1 <= x <= 35 for x in mains):
+        raise ValueError(f"{source_label}: invalid main balls {mains} for #{draw_id:05d}")
+    if not 1 <= special <= 12:
+        raise ValueError(f"{source_label}: invalid special ball {special} for #{draw_id:05d}")
+    mains = sorted(mains)
+    formatted = [f"{x:02d}" for x in mains]
+    sp_str = f"{special:02d}"
+    return {
+        "draw_id": draw_id,
+        "draw_code": f"{draw_id:05d}",
+        "date": date_str,
+        "num1": mains[0],
+        "num2": mains[1],
+        "num3": mains[2],
+        "num4": mains[3],
+        "num5": mains[4],
+        "special": special,
+        "numbers_str": f"{' '.join(formatted)} | {sp_str}",
+    }
+
+
+def _fetch_html(url, timeout=20):
+    req = urllib.request.Request(url, headers=HTTP_HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def parse_xosominhngoc_draws(html):
+    soup = BeautifulSoup(html, "html.parser")
+    by_id = {}
+
+    for ky in soup.select("a.vk-kyve"):
+        header = ky.find_parent("header")
+        if not header or not header.parent:
+            continue
+        m_id = re.search(r"#\s*(\d+)", ky.get_text(" ", strip=True))
+        m_dt = re.search(r"(\d{2}/\d{2}/\d{4})", header.get_text(" ", strip=True))
+        balls = [li.get_text(strip=True) for li in header.parent.select("ul.vk-bong li")]
+        if m_id and m_dt and len(balls) == 6:
+            draw = _build_validated_draw(int(m_id.group(1)), m_dt.group(1), balls, "xosominhngoc")
+            by_id.setdefault(draw["draw_id"], draw)
+
+    for item in soup.select("a.vlitem"):
+        m_id = re.search(r"#\s*(\d+)", item.get_text(" ", strip=True))
+        m_dt = re.search(r"(\d{2}/\d{2}/\d{4})", item.get_text(" ", strip=True))
+        balls = [sp.get_text(strip=True) for sp in item.select(".vlso .kq")]
+        if m_id and m_dt and len(balls) == 6:
+            draw = _build_validated_draw(int(m_id.group(1)), m_dt.group(1), balls, "xosominhngoc")
+            by_id.setdefault(draw["draw_id"], draw)
+
+    if not by_id:
+        raise ValueError("xosominhngoc page did not contain any Lotto 5/35 draws")
+    return sorted(by_id.values(), key=lambda x: x["draw_id"], reverse=True)
+
+
+def parse_ketquadientoan_draws(html):
+    soup = BeautifulSoup(html, "html.parser")
+    by_id = {}
+    for box in soup.select(".box_kqxs_lotto"):
+        title = box.select_one(".title_tt")
+        if not title:
+            continue
+        txt = title.get_text(" ", strip=True)
+        m_id = re.search(r"#\s*(\d+)", txt)
+        m_dt = re.search(r"(\d{2}/\d{2}/\d{4})", txt)
+        balls = [sp.get_text(strip=True) for sp in box.select(".box_ketqua .ball")]
+        if m_id and m_dt and len(balls) == 6:
+            draw = _build_validated_draw(int(m_id.group(1)), m_dt.group(1), balls, "ketquadientoan")
+            by_id.setdefault(draw["draw_id"], draw)
+    if not by_id:
+        raise ValueError("ketquadientoan page did not contain any Lotto 5/35 draws")
+    return sorted(by_id.values(), key=lambda x: x["draw_id"], reverse=True)
+
+
+def parse_xsmn_draws(html):
+    soup = BeautifulSoup(html, "html.parser")
+    by_id = {}
+    for banner in soup.select(".lotto535-banner"):
+        if not banner.parent:
+            continue
+        txt = banner.get_text(" ", strip=True)
+        m_id = re.search(r"#\s*(\d+)", txt)
+        m_dt = re.search(r"(\d{2}/\d{2}/\d{4})", txt)
+        balls = [sp.get_text(strip=True) for sp in banner.parent.select(".lotto535-ball")]
+        if m_id and m_dt and len(balls) == 6:
+            draw = _build_validated_draw(int(m_id.group(1)), m_dt.group(1), balls, "xsmn.mobi")
+            by_id.setdefault(draw["draw_id"], draw)
+    if not by_id:
+        raise ValueError("xsmn.mobi page did not contain any Lotto 5/35 draws")
+    return sorted(by_id.values(), key=lambda x: x["draw_id"], reverse=True)
+
+
+def select_contiguous_new_draws(rows, local_max, source_label):
+    if not rows:
+        raise ValueError(f"{source_label}: empty draw list")
+    by_id = {d["draw_id"]: d for d in rows}
+    latest_id = max(by_id)
+    if latest_id <= local_max:
+        return []
+    expected_ids = list(range(local_max + 1, latest_id + 1))
+    missing = [did for did in expected_ids if did not in by_id]
+    if missing:
+        raise ValueError(
+            f"{source_label}: thiếu các kỳ trung gian {missing[:5]} "
+            f"(cần liên tiếp từ #{local_max + 1:05d} đến #{latest_id:05d})"
+        )
+    return [by_id[did] for did in expected_ids]
+
+
+def fetch_new_draws_from_backup_sources(local_max):
+    sources = [
+        ("xosominhngoc.net.vn", BACKUP_XOSOMINHNGOC_URL, parse_xosominhngoc_draws),
+        ("ketquadientoan.com", BACKUP_KETQUADIENTOAN_URL, parse_ketquadientoan_draws),
+        ("xsmn.mobi", BACKUP_XSMN_URL, parse_xsmn_draws),
+    ]
+    errors = []
+    merged = {}
+    for name, url, parser in sources:
+        try:
+            html = _fetch_html(url)
+            parsed = parser(html)
+            for d in parsed:
+                merged.setdefault(d["draw_id"], d)
+            new_draws = select_contiguous_new_draws(list(merged.values()), local_max, name)
+            log(f"[✓] Đã đồng bộ từ nguồn dự phòng {name} (đọc được {len(parsed)} kỳ, mới nhất #{max(d['draw_id'] for d in parsed):05d}).")
+            return new_draws
+        except Exception as exc:
+            errors.append(f"{name}: {exc}")
+            log(f"[!] Nguồn dự phòng {name} chưa đủ/lỗi: {exc}")
+    raise RuntimeError("; ".join(errors))
+
+
 def fetch_new_draws_from_listing(opener, key, render_info, local_max):
     arr_numbers = [[""] * 35 for _ in range(5)]
     new_draws = []
@@ -237,14 +391,19 @@ def update_once():
         log(f"[!] Nguồn danh sách Vietlott không khả dụng: {primary_error}. Đang thử trang kết quả chi tiết...")
         try:
             new_draws = fetch_new_draws_from_detail_pages(local_max)
-        except Exception as fallback_error:
-            log(f"[!] Không thể lấy dữ liệu Vietlott: {fallback_error}")
-            report_github_action_error(
-                "Official Vietlott results unavailable. "
-                f"Listing error: {primary_error}; detail-page error: {fallback_error}"
-            )
-            conn.close()
-            return False
+        except Exception as detail_error:
+            log(f"[!] Trang chi tiết Vietlott không khả dụng: {detail_error}. Đang chuyển sang nguồn dự phòng (xosominhngoc / ketquadientoan / xsmn)...")
+            try:
+                new_draws = fetch_new_draws_from_backup_sources(local_max)
+            except Exception as backup_error:
+                log(f"[!] Không thể lấy dữ liệu từ mọi nguồn: {backup_error}")
+                report_github_action_error(
+                    "All Vietlott result sources unavailable. "
+                    f"Listing error: {primary_error}; detail-page error: {detail_error}; "
+                    f"backup sources error: {backup_error}"
+                )
+                conn.close()
+                return False
 
     if not new_draws:
         log(f"[-] Dữ liệu đã là mới nhất (Kỳ #{local_max:05d}). Không có kỳ mới.")
@@ -298,6 +457,8 @@ DATA_TARGET_FILES = [
 
 def publish_data_updates(commit_msg=None):
     """Chỉ commit và push các file dữ liệu được chỉ định; cô lập hoàn toàn các file đang stage của người dùng."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        return
     git_dir = os.path.join(BASE_DIR, ".git")
     if not os.path.exists(git_dir):
         return
