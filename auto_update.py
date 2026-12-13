@@ -300,18 +300,38 @@ def fetch_new_draws_from_backup_sources(local_max):
     ]
     errors = []
     merged = {}
+    successful_sources = []
     for name, url, parser in sources:
         try:
             html = _fetch_html(url)
             parsed = parser(html)
             for d in parsed:
                 merged.setdefault(d["draw_id"], d)
+            latest_seen = max(d["draw_id"] for d in parsed)
+            successful_sources.append(f"{name}(#{latest_seen:05d})")
             new_draws = select_contiguous_new_draws(list(merged.values()), local_max, name)
-            log(f"[✓] Đã đồng bộ từ nguồn dự phòng {name} (đọc được {len(parsed)} kỳ, mới nhất #{max(d['draw_id'] for d in parsed):05d}).")
-            return new_draws
+            if new_draws:
+                log(
+                    f"[✓] Đã đồng bộ {len(new_draws)} kỳ mới từ nguồn dự phòng {name} "
+                    f"(đọc được {len(parsed)} kỳ, mới nhất #{latest_seen:05d})."
+                )
+                return new_draws
         except Exception as exc:
             errors.append(f"{name}: {exc}")
             log(f"[!] Nguồn dự phòng {name} chưa đủ/lỗi: {exc}")
+
+    if successful_sources:
+        try:
+            new_draws = select_contiguous_new_draws(
+                list(merged.values()), local_max, ", ".join(successful_sources)
+            )
+            log(
+                f"[✓] Đã đối chiếu nguồn dự phòng ({', '.join(successful_sources)}): "
+                f"chưa có kỳ mới hơn #{local_max:05d}."
+            )
+            return new_draws
+        except Exception as exc:
+            errors.append(str(exc))
     raise RuntimeError("; ".join(errors))
 
 

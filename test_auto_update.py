@@ -145,6 +145,26 @@ class BackupSourceParsingTests(unittest.TestCase):
             new_draws = updater.fetch_new_draws_from_backup_sources(1065)
         self.assertEqual([d["draw_id"] for d in new_draws], [1066])
 
+    def test_backup_chain_checks_next_source_when_first_is_stale(self):
+        stale_xsmn_source = """
+        <a class="vlitem" href="/kqxs-lotto-535-ngay-13-12-2026">
+          <span class="vlky"><b>#01065</b><time>CN 13/12/2026 <small>(13h)</small></time></span>
+          <span class="vlso"><span class="kq">01</span><span class="kq">02</span><span class="kq">21</span><span class="kq">33</span><span class="kq">35</span><span class="kq db">11</span></span>
+        </a>
+        """
+        with patch.object(updater, "_fetch_html", side_effect=[stale_xsmn_source, KETQUADIENTOAN_HTML]):
+            new_draws = updater.fetch_new_draws_from_backup_sources(1065)
+        self.assertEqual([d["draw_id"] for d in new_draws], [1066])
+
+    def test_backup_chain_returns_empty_when_all_sources_are_current(self):
+        with patch.object(
+            updater,
+            "_fetch_html",
+            side_effect=[XOSOMINHNGOC_HTML, KETQUADIENTOAN_HTML, XSMN_HTML],
+        ):
+            new_draws = updater.fetch_new_draws_from_backup_sources(1066)
+        self.assertEqual(new_draws, [])
+
 
 if __name__ == "__main__":
     unittest.main()

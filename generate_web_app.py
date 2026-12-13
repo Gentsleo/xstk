@@ -7,7 +7,7 @@ from qr_filter import (
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = "v2.6"
+APP_VERSION = "v2.7"
 
 with open(os.path.join(BASE_DIR, "vietlott_535.json"), "r", encoding="utf-8") as f:
     draws_data = json.load(f)
