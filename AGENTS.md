@@ -17,3 +17,9 @@ At the start of every session or when resuming work in this workspace:
   - Keep tool outputs concise; rely on artifacts for outputs exceeding 50 lines.
   - Avoid redundant file reads (`compaction.supersedeReads` is active).
   - Prioritize structured technical facts over narrative summaries.
+
+## 3. Version Bumping Discipline on Commit
+- Before creating any code/UI/feature `git commit` in this repository (excluding automated data-only commits from `auto_update.py`):
+  - Increment `APP_VERSION` in `generate_web_app.py` by `+1` on the minor/patch number (e.g., `v2.4` -> `v2.5` -> `v2.6` ...).
+  - Re-run `python3 generate_web_app.py` so `index.html` and `docs/index.html` display the bumped version badge in sync with `generate_web_app.py`.
+  - Include `generate_web_app.py`, `index.html`, and `docs/index.html` in the commit alongside the actual changes.

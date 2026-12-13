@@ -7,6 +7,7 @@ from qr_filter import (
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+APP_VERSION = "v2.5"
 
 with open(os.path.join(BASE_DIR, "vietlott_535.json"), "r", encoding="utf-8") as f:
     draws_data = json.load(f)
@@ -205,7 +206,7 @@ html_content = f"""<!DOCTYPE html>
     <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-brand-border">
         <div>
             <h1 class="text-2xl md:text-3xl font-extrabold text-brand-primary flex items-center gap-2">
-                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">v2.4</span>
+                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">{APP_VERSION}</span>
             </h1>
             <p class="text-xs md:text-sm text-gray-400 mt-1">
                 Gợi ý vé theo mô hình thực nghiệm kỳ 1–{CALIBRATION_LAST_DRAW} &bull; 2 vé chính rời nhau &bull; không tăng xác suất trúng
