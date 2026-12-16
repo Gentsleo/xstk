@@ -12838,5 +12838,29 @@
     "num5": 35,
     "special": 2,
     "numbers_str": "05 07 26 28 35 | 02"
+  },
+  {
+    "draw_id": 1071,
+    "draw_code": "01071",
+    "date": "16/12/2026",
+    "num1": 1,
+    "num2": 4,
+    "num3": 27,
+    "num4": 28,
+    "num5": 31,
+    "special": 5,
+    "numbers_str": "01 04 27 28 31 | 05"
+  },
+  {
+    "draw_id": 1072,
+    "draw_code": "01072",
+    "date": "16/12/2026",
+    "num1": 10,
+    "num2": 17,
+    "num3": 18,
+    "num4": 28,
+    "num5": 34,
+    "special": 1,
+    "numbers_str": "10 17 18 28 34 | 01"
   }
 ]
