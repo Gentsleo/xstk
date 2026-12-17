@@ -12874,5 +12874,17 @@
     "num5": 24,
     "special": 1,
     "numbers_str": "10 18 21 22 24 | 01"
+  },
+  {
+    "draw_id": 1074,
+    "draw_code": "01074",
+    "date": "17/12/2026",
+    "num1": 1,
+    "num2": 6,
+    "num3": 7,
+    "num4": 20,
+    "num5": 32,
+    "special": 2,
+    "numbers_str": "01 06 07 20 32 | 02"
   }
 ]
