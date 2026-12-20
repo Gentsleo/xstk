@@ -401,12 +401,27 @@ class XSTKMainWindow(QMainWindow):
             rows = cur.execute("SELECT draw_code, date, num1, num2, num3, num4, num5, special FROM draws ORDER BY draw_id DESC").fetchall()
             conn.close()
 
+            sum_counts = {}
+            for r in rows:
+                s = sum(r[2:7])
+                sum_counts[s] = sum_counts.get(s, 0) + 1
+            ranked_sums = sorted(
+                sum_counts.items(),
+                key=lambda kv: (-kv[1], abs(kv[0] - Z_SUM_MEAN), kv[0]),
+            )[:10]
+            self.top10_z_ranks = {s: idx + 1 for idx, (s, _) in enumerate(ranked_sums)}
             self.history_cache = rows
             self.display_history_rows(rows)
         except Exception as e:
             print(f"Error loading history: {e}")
 
+    @staticmethod
+    def _to_subscript_digits(n):
+        sub_map = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+        return f"ₜ{str(n).translate(sub_map)}"
+
     def display_history_rows(self, rows):
+        top10_ranks = getattr(self, "top10_z_ranks", {})
         self.table_history.setRowCount(len(rows))
         for r_idx, r in enumerate(rows):
             self.table_history.setItem(r_idx, 0, QTableWidgetItem(f"#{r[0]}"))
@@ -416,8 +431,15 @@ class XSTKMainWindow(QMainWindow):
             item_sp = QTableWidgetItem(f"{r[7]:02d}")
             item_sp.setForeground(QColor("#f38ba8"))
             self.table_history.setItem(r_idx, 7, item_sp)
-            z_val = (sum(r[2:7]) - Z_SUM_MEAN) / Z_SUM_STD
-            item_z = QTableWidgetItem(f"{z_val:+.2f}")
+            s_val = sum(r[2:7])
+            z_val = (s_val - Z_SUM_MEAN) / Z_SUM_STD
+            rank = top10_ranks.get(s_val)
+            z_label = f"{z_val:+.2f}{self._to_subscript_digits(rank)}" if rank else f"{z_val:+.2f}"
+            item_z = QTableWidgetItem(z_label)
+            if rank:
+                item_z.setToolTip(f"Tổng 5 số = {s_val} · Hạng #{rank} Top 10 Z_sum")
+            else:
+                item_z.setToolTip(f"Tổng 5 số = {s_val}")
             item_z.setForeground(QColor("#a6e3a1" if abs(z_val) <= 1.0 else ("#f9e2af" if abs(z_val) <= 1.5 else "#f38ba8")))
             self.table_history.setItem(r_idx, 8, item_z)
 
@@ -428,11 +450,15 @@ class XSTKMainWindow(QMainWindow):
         if not query:
             self.display_history_rows(self.history_cache)
             return
-        filtered = [
-            r for r in self.history_cache
-            if query in r[0].lower() or query in r[1].lower()
-            or query in f"{(sum(r[2:7]) - Z_SUM_MEAN) / Z_SUM_STD:+.2f}"
-        ]
+        top10_ranks = getattr(self, "top10_z_ranks", {})
+        filtered = []
+        for r in self.history_cache:
+            s_val = sum(r[2:7])
+            rank = top10_ranks.get(s_val)
+            z_str = f"{(s_val - Z_SUM_MEAN) / Z_SUM_STD:+.2f}"
+            tags = f"top10 t{rank}" if rank else ""
+            if query in r[0].lower() or query in r[1].lower() or query in z_str or (tags and query in tags):
+                filtered.append(r)
         self.display_history_rows(filtered)
 
     # ------------------ TAB 4: BIỂU ĐỒ THỐNG KÊ ------------------
