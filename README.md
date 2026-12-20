@@ -38,6 +38,28 @@ Tích hợp trực tiếp với các Model Context Protocol (**MCP**) trong Oh M
 # Sau đó mở trình duyệt tại: http://localhost:8080
 ```
 
+#### Hai vé Top 10 Z (riêng trên web)
+
+- **Vé 1 – Ưu tiên Top 10:** rút một tổng trong bảng Top 10 đạt `|Z| ≤ 1`,
+  với trọng số bằng số kỳ có tổng đó trong toàn lịch sử cộng số kỳ có tổng đó
+  trong cửa sổ W (mặc định 20). Chọn **tổng nguyên**, không so sánh Z đã làm tròn.
+  Trong nhóm cùng tổng, ưu tiên mềm các bộ gần trung vị SQS và H của nhóm.
+  Với mỗi chỉ số, lấy độ lệch so với trung vị chia cho `P75 − P25`
+  (bằng 0 nếu khoảng tứ phân vị bằng 0). Trọng số nhận bộ là
+  `0,25 + 0,75 / (1 + dSQS² + dH²)`. Đây là quy tắc chọn vé, không phải xác suất trúng.
+- **Vé 2 – Gốc v2.8:** giữ nguyên bộ chính phía đối diện từ cặp gốc.
+  Cặp gốc rút 10 số không hoàn lại theo tần suất, lân cận và độ vắng,
+  xét 126 cách chia và ưu tiên mềm các cặp liền nhau hoặc hay đi cùng.
+  Chọn **2 vé gốc** để giữ cả cặp. Tắt trọng số gần đây để rút bể gốc đều
+  trước lọc và bỏ phần cộng thêm W; bảng Top 10 vẫn dùng toàn lịch sử.
+- Hai bộ chính rời nhau, cùng qua cổng QR75, `|Z| ≤ 1`, 2 hoặc 3 số lẻ.
+  G− là tổng dưới 90, G+ là tổng từ 90. Nếu chỉ một phía có tổng hợp lệ,
+  giao diện ghi rõ hai vé cùng phía. Hai số đặc biệt rút đều **không hoàn lại**
+  trong 1–12. Các chế độ không tạo lợi thế dự báo cho từng vé.
+- Trong **Lịch sử**, tìm `top10` hoặc đúng hạng `T1`–`T10`. Đồng tần suất
+  thì ưu tiên tổng gần 90 hơn, sau đó tổng nhỏ hơn. Hạng trên vé đã lưu
+  ghi nhận tại thời điểm sinh, không đổi khi có kỳ mới.
+
 ### 3. Đánh giá bộ số bằng CLI
 ```bash
 # Cú pháp: ./xstk.sh qr <số_1> <số_2> <số_3> <số_4> <số_5> <số_ĐB>

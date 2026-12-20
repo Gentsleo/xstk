@@ -375,7 +375,7 @@ class XSTKMainWindow(QMainWindow):
 
         search_layout = QHBoxLayout()
         self.txt_search = QLineEdit()
-        self.txt_search.setPlaceholderText("Tìm kiếm theo kỳ (vd: 00954) hoặc ngày (vd: 18/10/2026)...")
+        self.txt_search.setPlaceholderText("Tìm theo kỳ, ngày, điểm Z, top10 hoặc hạng T1–T10...")
         self.txt_search.textChanged.connect(self.filter_history)
         search_layout.addWidget(self.txt_search)
 
@@ -411,7 +411,7 @@ class XSTKMainWindow(QMainWindow):
             )[:10]
             self.top10_z_ranks = {s: idx + 1 for idx, (s, _) in enumerate(ranked_sums)}
             self.history_cache = rows
-            self.display_history_rows(rows)
+            self.filter_history(self.txt_search.text())
         except Exception as e:
             print(f"Error loading history: {e}")
 
@@ -456,8 +456,8 @@ class XSTKMainWindow(QMainWindow):
             s_val = sum(r[2:7])
             rank = top10_ranks.get(s_val)
             z_str = f"{(s_val - Z_SUM_MEAN) / Z_SUM_STD:+.2f}"
-            tags = f"top10 t{rank}" if rank else ""
-            if query in r[0].lower() or query in r[1].lower() or query in z_str or (tags and query in tags):
+            matches_rank = rank and query in ("top10", f"t{rank}")
+            if query in r[0].lower() or query in r[1].lower() or query in z_str or matches_rank:
                 filtered.append(r)
         self.display_history_rows(filtered)
 

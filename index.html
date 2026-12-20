@@ -190,7 +190,7 @@
     <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-brand-border">
         <div>
             <h1 class="text-2xl md:text-3xl font-extrabold text-brand-primary flex items-center gap-2">
-                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">v2.8</span>
+                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">v2.9</span>
             </h1>
             <p class="text-xs md:text-sm text-gray-400 mt-1">
                 Gợi ý vé theo mô hình thực nghiệm kỳ 1–954 &bull; 2 vé chính rời nhau &bull; không tăng xác suất trúng
@@ -472,20 +472,24 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h2 class="text-lg md:text-xl font-extrabold text-brand-primary flex items-center gap-2">
-                        🏆 Hai Vé Rời Nhau — Khung Co Giãn Linh Hoạt &amp; Đảo Cực Top 10 Z
+                        🏆 Hai vé Top 10 Z
                     </h2>
                     <p class="text-xs md:text-sm text-gray-400 mt-1">
-                        Sinh bể 10 số mềm bằng <strong>Co giãn Empirical Bayes trên W kỳ gần nhất</strong> (kết hợp tần suất trượt, lân cận ±1, độ vắng &amp; đồng xuất hiện cặp), quét trọn <strong>126 phân hoạch C(10,5)/2</strong> tách thành <strong>Vé 1 Cực Âm (G−)</strong> &amp; <strong>Vé 2 Cực Dương (G+)</strong> đạt <strong>Top 10 Z_sum + QR75 + 2-3/3-2</strong>, bảo toàn <strong>100% (34/34) cặp liên tiếp (N, N+1)</strong> và lấy <strong>2 Số ĐB rời nhau (ĐB₁ ≠ ĐB₂)</strong>.
+                        Hai vé dùng 10 số chính khác nhau và hai số đặc biệt khác nhau. Mỗi vé thuộc Top 10 tổng, đạt QR75, |Z| ≤ 1 và có 2 hoặc 3 số lẻ. Ưu tiên hai phía G− (tổng &lt; 90) và G+ (tổng ≥ 90).
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-                    <select id="top10zWindowSelect" onchange="handleGenerateTop10ZWheel()" class="px-3 py-2.5 bg-brand-dark border border-brand-border text-gray-200 font-bold rounded-xl text-xs md:text-sm focus:outline-none focus:border-brand-primary">
-                        <option value="20" selected>Khung co giãn: 20 kỳ gần nhất (Khuyên dùng)</option>
-                        <option value="30">Khung co giãn: 30 kỳ gần nhất (Ổn định cao)</option>
-                        <option value="15">Khung co giãn: 15 kỳ gần nhất (Nhạy nhịp ngắn)</option>
-                        <option value="10">Khung co giãn: 10 kỳ gần nhất (Bám sát ngắn hạn)</option>
-                        <option value="50">Khung co giãn: 50 kỳ gần nhất (Chu kỳ rộng)</option>
-                        <option value="0">Tắt co giãn (Đảo cực đều 0-bias)</option>
+                <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto md:shrink-0 md:max-w-sm">
+                    <select id="top10zMode" aria-label="Cách chọn hai vé" onchange="handleGenerateTop10ZWheel()" class="max-w-full px-3 py-2.5 bg-brand-dark border border-brand-border text-gray-200 font-bold rounded-xl text-xs md:text-sm">
+                        <option value="mixed">1 vé ưu tiên Top 10 + 1 vé gốc</option>
+                        <option value="original">2 vé gốc (v2.8)</option>
+                    </select>
+                    <select id="top10zWindowSelect" aria-label="Khung co giãn" onchange="handleGenerateTop10ZWheel()" class="max-w-full px-3 py-2.5 bg-brand-dark border border-brand-border text-gray-200 font-bold rounded-xl text-xs md:text-sm">
+                        <option value="10">10 kỳ gần nhất</option>
+                        <option value="15">15 kỳ gần nhất</option>
+                        <option value="20" selected>20 kỳ gần nhất</option>
+                        <option value="30">30 kỳ gần nhất</option>
+                        <option value="50">50 kỳ gần nhất</option>
+                        <option value="0">Tắt trọng số gần đây</option>
                     </select>
                     <button onclick="handleGenerateTop10ZWheel()" class="px-5 py-3 bg-brand-primary text-gray-900 font-extrabold rounded-xl hover:bg-blue-300 active:scale-95 transition shadow-lg text-xs md:text-sm flex items-center gap-2">
                         🎲 Gợi Ý 2 Vé Top 10 Z
@@ -494,16 +498,13 @@
             </div>
 
             <div class="bg-blue-950/40 border border-blue-800/60 rounded-xl p-4 text-xs md:text-sm text-blue-200 space-y-1.5">
-                <div class="font-extrabold flex items-center gap-1.5 text-blue-300">
-                    💡 BẢO ĐẢM BỂ 10 SỐ CO GIÃN MỀM (126-SPLIT · KHÔNG LOẠI BỎ CỨNG CẶP N, N+1):
-                </div>
-                <p>
-                    • <strong>Bảo đảm chuồng bồ câu (100%):</strong> Nếu cả 5 số chính quay ra nằm trong bể 10 số, ít nhất 1 vé chắc chắn khớp <strong>≥ 3 số chính (Giải 30.000đ+)</strong>.<br>
-                    • <strong>Co giãn mềm 100% không gian số:</strong> Không ép cứng 1 bóng/khu nên giữ nguyên <strong>đủ 34/34 cặp số liên tiếp (N, N+1)</strong> trên cùng 1 vé (~46% vé, khớp thực tế lịch sử); đồng thời <strong>ĐB₁ ≠ ĐB₂</strong> nâng tỷ lệ có giải lên <strong>~19,01%–19,04%</strong> (kiểm chứng cuốn chiếu 10,3 triệu lượt).
-                </p>
-                <p id="top10zElasticSummary" class="text-amber-200/90 font-medium">
-                    Đang tổng hợp thống kê khung co giãn...
-                </p>
+                <p id="top10zElasticSummary" class="text-amber-200/90 font-medium" role="status"></p>
+                <details>
+                    <summary class="cursor-pointer font-bold">Cách chọn vé và giới hạn xác suất</summary>
+                    <p class="mt-2">Cặp gốc: rút 10 số theo trọng số từng bóng, xét 126 cách chia và ưu tiên giữ cặp liền nhau hoặc từng xuất hiện cùng nhau. Không ép mỗi vùng phải có một số.</p>
+                    <p class="mt-2">Chế độ kết hợp giữ nguyên một vé gốc. Vé ưu tiên rút tổng theo số lần xuất hiện toàn lịch sử, cộng thêm một lần cho mỗi lần xuất hiện trong khung đã chọn. Với tổng đó, bộ gần trung vị SQS và H được ưu tiên theo độ rộng P25–P75. Ngoài khoảng vẫn có thể được chọn.</p>
+                    <p class="mt-2">Nếu cả 5 số quay ra đều trong bể 10 số, ít nhất một vé khớp ≥ 3 số chính. Xác suất khớp ≥ 3 số khi chưa biết kết quả là 9.002/324.632 ≈ 2,773% cho cả cặp. Trọng số chỉ thay đổi cách chọn, không làm tăng xác suất trúng khi quay đều, độc lập.</p>
+                </details>
                 <p id="top10zSummaryText">
                     Đang tính thống kê Top 10 Z_sum từ dữ liệu lịch sử...
                 </p>
@@ -528,11 +529,12 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Ticket 1 -->
                 <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
-                    <div class="flex justify-between items-center border-b border-brand-border pb-3">
-                        <span class="text-sm font-bold text-brand-primary">🎫 VÉ SỐ 1 (CỰC ÂM G− · TOP 10 Z)</span>
+                    <div class="flex flex-wrap gap-2 justify-between items-center border-b border-brand-border pb-3">
+                        <span id="z1Title" class="text-sm font-bold text-brand-primary"></span>
                         <span id="z1Badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-green-900/40 text-green-300 border border-green-700">Z: --</span>
                     </div>
-                    <div id="z1Balls" class="flex items-center gap-2"></div>
+                    <div id="z1Balls" class="flex items-center gap-1 sm:gap-2"></div>
+                    <p id="z1Reason" class="text-xs leading-relaxed text-blue-200"></p>
                     <div class="text-xs space-y-1 text-gray-400 bg-brand-dark p-3 rounded-xl border border-brand-border">
                         <div class="flex justify-between"><span>Tổng 5 số (Z_sum):</span><strong id="z1Sum" class="text-gray-200">--</strong></div>
                         <div class="flex justify-between"><span>Chẵn / Lẻ:</span><span id="z1Parity" class="text-gray-300">--</span></div>
@@ -547,11 +549,12 @@
 
                 <!-- Ticket 2 -->
                 <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
-                    <div class="flex justify-between items-center border-b border-brand-border pb-3">
-                        <span class="text-sm font-bold text-brand-primary">🎫 VÉ SỐ 2 (CỰC DƯƠNG G+ · TOP 10 Z)</span>
+                    <div class="flex flex-wrap gap-2 justify-between items-center border-b border-brand-border pb-3">
+                        <span id="z2Title" class="text-sm font-bold text-brand-primary"></span>
                         <span id="z2Badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-green-900/40 text-green-300 border border-green-700">Z: --</span>
                     </div>
-                    <div id="z2Balls" class="flex items-center gap-2"></div>
+                    <div id="z2Balls" class="flex items-center gap-1 sm:gap-2"></div>
+                    <p id="z2Reason" class="text-xs leading-relaxed text-blue-200"></p>
                     <div class="text-xs space-y-1 text-gray-400 bg-brand-dark p-3 rounded-xl border border-brand-border">
                         <div class="flex justify-between"><span>Tổng 5 số (Z_sum):</span><strong id="z2Sum" class="text-gray-200">--</strong></div>
                         <div class="flex justify-between"><span>Chẵn / Lẻ:</span><span id="z2Parity" class="text-gray-300">--</span></div>
@@ -770,6 +773,7 @@
         function updateAppViews() {
             DRAWS_DATA = getAllDraws();
             EVAL_CONTEXT = null;
+            elasticModel = null;
             const total = DRAWS_DATA.length;
             const latest = DRAWS_DATA[0];
 
@@ -788,6 +792,11 @@
             }
 
             renderTop10ZTable();
+            CURRENT_TOP10Z_TICKETS = [];
+            document.getElementById('top10zContainer').classList.add('hidden');
+            if (!document.getElementById('tab-top10-z').classList.contains('hidden')) {
+                handleGenerateTop10ZWheel();
+            }
             renderHistoryTable();
             renderCharts();
         }
@@ -1170,8 +1179,8 @@
             if (tabId === 'tab-wheel' && !window.hasGeneratedWheel) {
                 window.hasGeneratedWheel = handleGenerateWheel();
             }
-            if (tabId === 'tab-top10-z' && !window.hasGeneratedTop10Z) {
-                window.hasGeneratedTop10Z = handleGenerateTop10ZWheel();
+            if (tabId === 'tab-top10-z' && !CURRENT_TOP10Z_TICKETS.length) {
+                handleGenerateTop10ZWheel();
             }
         }
 
@@ -1339,10 +1348,9 @@
         }
 
         // First size entries of a partial Fisher–Yates shuffle are uniform and distinct.
-        function sampleDistinct(size) {
-            const numbers = Array.from({length: 35}, (_, i) => i + 1);
+        function sampleDistinct(size, numbers = Array.from({length: 35}, (_, i) => i + 1)) {
             for (let i = 0; i < size; i++) {
-                const j = i + secureBoundedInt(35 - i);
+                const j = i + secureBoundedInt(numbers.length - i);
                 [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
             }
             return numbers.slice(0, size);
@@ -1363,8 +1371,8 @@
         let CURRENT_WHEEL_TICKETS = [];
         let CURRENT_TOP10Z_TICKETS = [];
         let TOP10_Z_STATS = [];
-        let TOP10_Z_SUMS = new Set();
         let TOP10_Z_RANK_MAP = new Map();
+        let elasticModel = null;
         let WHEEL_SAVED_LIST = [];
 
         function wheelTicketKey(ticket) {
@@ -1533,6 +1541,13 @@
                 const zColor = Math.abs(zNum) <= 1.0 ? 'text-brand-secondary' : (Math.abs(zNum) <= 1.96 ? 'text-blue-300' : 'text-amber-300');
                 tdZ.className = `p-2.5 md:p-3 font-extrabold font-mono whitespace-nowrap ${zColor}`;
                 tdZ.innerText = formatSignedZ(zNum);
+                if (t.role) {
+                    const source = document.createElement('div');
+                    source.className = 'text-[11px] font-normal text-gray-400';
+                    source.textContent = `${t.role} · ${t.tag}`;
+                    source.title = `Khi sinh vé: ${t.windowLabel}`;
+                    tdZ.appendChild(source);
+                }
 
                 const tdSQS = document.createElement('td');
                 tdSQS.className = 'p-2.5 md:p-3 whitespace-nowrap';
@@ -1805,7 +1820,10 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
                     item.gateHList.push(scored.entropy);
                 }
             });
-            const ranked = Array.from(map.values()).map(item => {
+            const ranked = Array.from(map.values()).sort((a, b) =>
+                b.count - a.count || Math.abs(a.sum - Z_SUM_MEAN) - Math.abs(b.sum - Z_SUM_MEAN) || a.sum - b.sum
+            );
+            return ranked.slice(0, 10).map(item => {
                 item.sqsList.sort((a, b) => a - b);
                 item.gateSqsList.sort((a, b) => a - b);
                 item.hList.sort((a, b) => a - b);
@@ -1825,19 +1843,11 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
                     hP75: qH.p75,
                     gateHMedian: qGateH.median
                 };
-            }).sort((a, b) => {
-                if (b.count !== a.count) return b.count - a.count;
-                const da = Math.abs(a.sum - Z_SUM_MEAN);
-                const db = Math.abs(b.sum - Z_SUM_MEAN);
-                if (da !== db) return da - db;
-                return a.sum - b.sum;
             });
-            return ranked.slice(0, 10);
         }
 
         function renderTop10ZTable() {
             TOP10_Z_STATS = computeTop10ZStats(DRAWS_DATA);
-            TOP10_Z_SUMS = new Set(TOP10_Z_STATS.map(item => item.sum));
             TOP10_Z_RANK_MAP = new Map(TOP10_Z_STATS.map((item, idx) => [item.sum, idx + 1]));
             const totalDraws = DRAWS_DATA.length || 1;
             const sumDraws = TOP10_Z_STATS.reduce((acc, x) => acc + x.count, 0);
@@ -1911,10 +1921,6 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
             `;
         }
 
-        function isTop10ZAccepted(sorted) {
-            const scored = scoreMain(sorted);
-            return scored.modelAccepted && TOP10_Z_SUMS.has(scored.sum);
-        }
 
         function secureUniform01() {
             if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== 'function') {
@@ -1956,10 +1962,11 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
             const W = windowSize > 0 ? Math.min(windowSize, totalN) : 0;
             const logProbs = new Float64Array(36);
             const cooc = Array.from({ length: 36 }, () => new Float64Array(36));
+            const recentSums = new Map();
 
             if (W === 0 || totalN === 0) {
                 for (let b = 1; b <= 35; b++) logProbs[b] = -Math.log(35);
-                return { W: 0, logProbs, cooc, activeCount: 35, consecInW: 0, topBalls: [] };
+                return { W: 0, logProbs, cooc, recentSums };
             }
 
             const cW = new Float64Array(36);
@@ -1982,7 +1989,11 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
                         }
                     }
                 }
-                if (idx < W && hasConsecutivePair(arr)) consecInW += 1;
+                if (idx < W) {
+                    const sum = arr.reduce((a, b) => a + b, 0);
+                    recentSums.set(sum, (recentSums.get(sum) || 0) + 1);
+                    if (hasConsecutivePair(arr)) consecInW += 1;
+                }
             }
 
             const neigh = new Float64Array(36);
@@ -2033,7 +2044,7 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
             }
             weights.sort((a, b) => b.w - a.w);
             const topBalls = weights.slice(0, 8).map(x => `${String(x.ball).padStart(2, '0')}(${x.countW})` );
-            return { W, logProbs, cooc, activeCount, consecInW, topBalls };
+            return { W, logProbs, cooc, recentSums, activeCount, consecInW, topBalls };
         }
 
         function sampleWeightedPool10(logProbs) {
@@ -2049,148 +2060,148 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
             return pool;
         }
 
-        function sampleElasticBipolarTop10ZPair(windowSize = 20) {
-            const model = computeElasticWindowModel(windowSize);
+        function eligibleTop10Sums(stats) {
+            return stats.filter(x => Math.abs((x.sum - Z_SUM_MEAN) / Z_SUM_STD) <= MAX_Z_ABS);
+        }
+
+        function sampleElasticBipolarTop10ZPair(model, eligible) {
             const negSums = new Set();
             const posSums = new Set();
-            TOP10_Z_SUMS.forEach(s => {
-                if (s < Z_SUM_MEAN) negSums.add(s);
-                else posSums.add(s);
-            });
-
-            if (negSums.size > 0 && posSums.size > 0) {
-                const minPoolSum = Math.min(...negSums) + Math.min(...posSums);
-                const maxPoolSum = Math.max(...negSums) + Math.max(...posSums);
-                const maxPoolTries = Math.min(MAX_WHEEL_ATTEMPTS, 15000);
-
-                for (let attempt = 0; attempt < maxPoolTries; attempt++) {
-                    const pool = sampleWeightedPool10(model.logProbs);
-                    let poolSum = 0;
-                    let poolOdds = 0;
-                    let zoneMask = 0;
-                    for (let i = 0; i < 10; i++) {
-                        const x = pool[i];
-                        poolSum += x;
-                        poolOdds += (x & 1);
-                        zoneMask |= (1 << Math.floor((x - 1) / 7));
-                    }
-                    if (poolSum < minPoolSum || poolSum > maxPoolSum) continue;
-                    if (poolOdds < 4 || poolOdds > 6) continue;
-
-                    // Lưới mềm k-DPP: chạm >=4 khu nhận 100%, <=3 khu vẫn nhận 35% (KHÔNG BAO GIỜ loại cứng bộ số nào!)
-                    let zoneCount = 0;
-                    for (let q = 0; q < 5; q++) if ((zoneMask >> q) & 1) zoneCount += 1;
-                    if (zoneCount < 4 && secureUniform01() > 0.35) continue;
-
-                    const cands = [];
-                    for (let sIdx = 0; sIdx < 126; sIdx++) {
-                        const [hIdx, cIdx] = HALF_SPLITS_126[sIdx];
-                        const s1 = pool[hIdx[0]] + pool[hIdx[1]] + pool[hIdx[2]] + pool[hIdx[3]] + pool[hIdx[4]];
-                        const s2 = poolSum - s1;
-                        let tNeg = null, tPos = null;
-                        if (negSums.has(s1) && posSums.has(s2)) {
-                            const cHalf = [pool[hIdx[0]], pool[hIdx[1]], pool[hIdx[2]], pool[hIdx[3]], pool[hIdx[4]]];
-                            const cComp = [pool[cIdx[0]], pool[cIdx[1]], pool[cIdx[2]], pool[cIdx[3]], pool[cIdx[4]]];
-                            if (scoreMain(cHalf).modelAccepted && scoreMain(cComp).modelAccepted) {
-                                tNeg = cHalf; tPos = cComp;
-                            }
-                        } else if (negSums.has(s2) && posSums.has(s1)) {
-                            const cHalf = [pool[hIdx[0]], pool[hIdx[1]], pool[hIdx[2]], pool[hIdx[3]], pool[hIdx[4]]];
-                            const cComp = [pool[cIdx[0]], pool[cIdx[1]], pool[cIdx[2]], pool[cIdx[3]], pool[cIdx[4]]];
-                            if (scoreMain(cComp).modelAccepted && scoreMain(cHalf).modelAccepted) {
-                                tNeg = cComp; tPos = cHalf;
-                            }
-                        }
-                        if (tNeg && tPos) {
-                            let coScore = 0;
-                            if (model.W > 0) {
-                                for (let i = 0; i < 5; i++) {
-                                    for (let j = i + 1; j < 5; j++) {
-                                        coScore += model.cooc[tNeg[i]][tNeg[j]] + model.cooc[tPos[i]][tPos[j]];
-                                    }
-                                }
-                            }
-                            const consecBonus = hasConsecutivePair(tNeg) + hasConsecutivePair(tPos);
-                            const logit = 0.08 * consecBonus + 0.12 * coScore;
-                            cands.push({ t1: tNeg, t2: tPos, logit });
-                        }
-                    }
-
-                    if (cands.length > 0) {
-                        if (cands.length === 1) return { t1: cands[0].t1, t2: cands[0].t2, mode: 'elastic-126', model };
-                        let maxL = -1e9;
-                        for (const c of cands) if (c.logit > maxL) maxL = c.logit;
-                        let totW = 0;
-                        const ws = cands.map(c => {
-                            const w = Math.exp(c.logit - maxL);
-                            totW += w;
-                            return w;
-                        });
-                        let r = secureUniform01() * totW;
-                        for (let i = 0; i < cands.length; i++) {
-                            r -= ws[i];
-                            if (r <= 0) return { t1: cands[i].t1, t2: cands[i].t2, mode: 'elastic-126', model };
-                        }
-                        const last = cands[cands.length - 1];
-                        return { t1: last.t1, t2: last.t2, mode: 'elastic-126', model };
-                    }
-                }
+            for (const {sum} of eligible) {
+                (sum < Z_SUM_MEAN ? negSums : posSums).add(sum);
             }
+            // Only use same-side splits when the gate leaves a single side.
+            const bipolar = negSums.size > 0 && posSums.size > 0;
+            const left = negSums.size ? negSums : posSums;
+            const right = posSums.size ? posSums : negSums;
+            const poolSums = new Set();
+            for (const a of left) for (const b of right) poolSums.add(a + b);
+            if (!poolSums.size) return null;
 
-            // Dự phòng tổng quát nếu mọi Top 10 Z nằm cùng 1 phía dấu
             for (let attempt = 0; attempt < MAX_WHEEL_ATTEMPTS; attempt++) {
                 const pool = sampleWeightedPool10(model.logProbs);
-                for (let sIdx = 0; sIdx < 126; sIdx++) {
-                    const [hIdx, cIdx] = HALF_SPLITS_126[sIdx];
-                    const c1 = [pool[hIdx[0]], pool[hIdx[1]], pool[hIdx[2]], pool[hIdx[3]], pool[hIdx[4]]];
-                    const c2 = [pool[cIdx[0]], pool[cIdx[1]], pool[cIdx[2]], pool[cIdx[3]], pool[cIdx[4]]];
-                    if (isTop10ZAccepted(c1) && isTop10ZAccepted(c2)) {
-                        return { t1: c1, t2: c2, mode: 'fallback', model };
+                let poolSum = 0, poolOdds = 0, zoneMask = 0;
+                for (const x of pool) {
+                    poolSum += x;
+                    poolOdds += x & 1;
+                    zoneMask |= 1 << Math.floor((x - 1) / 7);
+                }
+                if (!poolSums.has(poolSum) || poolOdds < 4 || poolOdds > 6) continue;
+                let zoneCount = 0;
+                for (let mask = zoneMask; mask; mask &= mask - 1) zoneCount++;
+                if (zoneCount < 4 && secureUniform01() > 0.35) continue;
+
+                const candidates = [];
+                let totalWeight = 0;
+                for (const [h, c] of HALF_SPLITS_126) {
+                    const s1 = pool[h[0]] + pool[h[1]] + pool[h[2]] + pool[h[3]] + pool[h[4]];
+                    const s2 = poolSum - s1;
+                    const forward = left.has(s1) && right.has(s2);
+                    if (!forward && !(left.has(s2) && right.has(s1))) continue;
+                    const t1 = (forward ? h : c).map(i => pool[i]);
+                    if (!scoreMain(t1).modelAccepted) continue;
+                    const t2 = (forward ? c : h).map(i => pool[i]);
+                    if (!scoreMain(t2).modelAccepted) continue;
+                    let coScore = 0;
+                    if (model.W) {
+                        for (let i = 0; i < 5; i++) {
+                            for (let j = i + 1; j < 5; j++) {
+                                coScore += model.cooc[t1[i]][t1[j]] + model.cooc[t2[i]][t2[j]];
+                            }
+                        }
                     }
+                    const adjacent = hasConsecutivePair(t1) + hasConsecutivePair(t2);
+                    totalWeight += Math.exp(0.08 * adjacent + 0.12 * coScore);
+                    candidates.push({ t1, t2, bipolar, cumulative: totalWeight });
+                }
+                if (candidates.length === 1) return candidates[0];
+                if (candidates.length) {
+                    const r = secureUniform01() * totalWeight;
+                    return candidates.find(c => r < c.cumulative);
                 }
             }
             return null;
         }
 
+        function top10ShapeWeight(score, stats) {
+            // A collapsed IQR carries no useful scale. Never veto an outlier.
+            const distance = (x, median, lo, hi) => hi > lo ? (x - median) / (hi - lo) : 0;
+            const s = distance(score.sqs, stats.sqsMedian, stats.sqsP25, stats.sqsP75);
+            const h = distance(score.entropy, stats.hMedian, stats.hP25, stats.hP75);
+            return 0.25 + 0.75 / (1 + s * s + h * h);
+        }
+
+        function samplePriorityTicket(stats, fixed) {
+            const available = [];
+            for (let n = 1; n <= 35; n++) if (!fixed.includes(n)) available.push(n);
+            // Each feasible 5-set has exactly five possible omitted balls.
+            for (let attempt = 0; attempt < MAX_MODEL_ATTEMPTS_PER_TICKET; attempt++) {
+                const nums = sampleDistinct(4, available);
+                const last = stats.sum - nums[0] - nums[1] - nums[2] - nums[3];
+                if (last < 1 || last > 35 || fixed.includes(last) || nums.includes(last)) continue;
+                nums.push(last);
+                nums.sort((a, b) => a - b);
+                const score = scoreMain(nums);
+                if (score.modelAccepted && secureUniform01() < top10ShapeWeight(score, stats)) return nums;
+            }
+            return null;
+        }
+
+        function prioritizeTop10Pair(original, eligible, model) {
+            // Select the sum first, not the best of many pools. Keep the opposite
+            // original ticket unchanged, so every eligible rank can be targeted.
+            const weight = item => item.count + (model.recentSums.get(item.sum) || 0);
+            let r = secureBoundedInt(eligible.reduce((total, item) => total + weight(item), 0));
+            const target = eligible.find(item => (r -= weight(item)) < 0);
+            const fixed = original.bipolar && target.sum >= Z_SUM_MEAN ? original.t1 : original.t2;
+            const priority = samplePriorityTicket(target, fixed);
+            if (!priority) throw new Error(`Không tìm được vé ưu tiên tổng ${target.sum} rời vé gốc. Hãy thử lại.`);
+            return { t1: priority, t2: fixed, bipolar: original.bipolar, target };
+        }
+
         function handleGenerateTop10ZWheel() {
-            if (TOP10_Z_SUMS.size === 0) renderTop10ZTable();
-            const winSel = document.getElementById('top10zWindowSelect');
-            const windowSize = winSel ? parseInt(winSel.value, 10) : 20;
-            let t1, t2, sp1, sp2, pairInfo;
+            const windowSize = Number(document.getElementById('top10zWindowSelect').value);
+            const mixed = document.getElementById('top10zMode').value === 'mixed';
+            const summary = document.getElementById('top10zElasticSummary');
+            if (!elasticModel || elasticModel.W !== Math.min(windowSize, DRAWS_DATA.length)) {
+                elasticModel = computeElasticWindowModel(windowSize);
+            }
+            const model = elasticModel;
+            const eligible = eligibleTop10Sums(TOP10_Z_STATS);
+            let pair, sp1, sp2;
             try {
-                pairInfo = sampleElasticBipolarTop10ZPair(windowSize);
-                if (!pairInfo) throw new Error(`Không tìm được hai vé rời nhau trong Top 10 Z sau ${MAX_WHEEL_ATTEMPTS} lần thử.`);
-                t1 = pairInfo.t1;
-                t2 = pairInfo.t2;
+                const original = sampleElasticBipolarTop10ZPair(model, eligible);
+                if (!original) throw new Error('Không tìm được cặp Top 10 Z rời nhau đạt cổng với dữ liệu hiện tại.');
+                pair = mixed ? prioritizeTop10Pair(original, eligible, model) : original;
                 [sp1, sp2] = chooseDisjointSpecialPair();
             } catch (err) {
                 CURRENT_TOP10Z_TICKETS = [];
                 updateAddWheelButtonState();
                 document.getElementById('top10zContainer').classList.add('hidden');
+                summary.textContent = err.message;
                 showToast(err.message, true);
                 return false;
             }
+            const { t1, t2, target } = pair;
             const r1 = evaluateCombo(t1);
             const r2 = evaluateCombo(t2);
             const bestPool = [...t1, ...t2].sort((a, b) => a - b);
             const poolSum = r1.sum + r2.sum;
-            const mInfo = pairInfo.model;
+            const windowLabel = model.W ? `${model.W} kỳ gần nhất` : 'Tắt trọng số gần đây';
+            const sideLabel = pair.bipolar ? 'G− / G+' : 'Cùng phía vì chỉ một phía có tổng hợp lệ';
+            summary.textContent = model.W
+                ? `${windowLabel}: ${model.activeCount}/35 số đã xuất hiện · ${model.consecInW}/${model.W} kỳ có cặp liền nhau. Trọng số cao nhất (số lần ra): ${model.topBalls.join(', ')}.`
+                : 'Bể gốc rút đều 35 số trước khi lọc. Không cộng thêm lượt gần đây cho các tổng Top 10.';
 
-            const elasticEl = document.getElementById('top10zElasticSummary');
-            if (elasticEl) {
-                if (mInfo.W > 0) {
-                    elasticEl.innerHTML = `📡 <strong>Thống kê khung co giãn ${mInfo.W} kỳ gần nhất:</strong> Đã xuất hiện <strong>${mInfo.activeCount}/35</strong> bóng chính · Có <strong>${mInfo.consecInW}/${mInfo.W} kỳ (${(mInfo.consecInW / mInfo.W * 100).toFixed(1)}%)</strong> nổ cặp liên tiếp (N, N+1) · Top trọng số EB+Lân cận: <span class="text-amber-300 font-bold">${mInfo.topBalls.join(', ')}</span>.`;
-                } else {
-                    elasticEl.innerHTML = `📡 <strong>Chế độ Đảo cực đều 0-bias:</strong> Trọng số 35 bóng đồng đều 1/35, quét đủ 126 phân hoạch C(10,5)/2 giữ trọn 34/34 cặp (N, N+1).`;
-                }
-            }
-
+            const makeTicket = (nums, special, r, role) => ({
+                nums, special, role, windowLabel, sqs: r.sqs, sum: r.sum, zSum: r.zSum, entropy: r.entropy,
+                tag: `${r.sum < Z_SUM_MEAN ? 'G−' : 'G+'} · T${TOP10_Z_RANK_MAP.get(r.sum)}`
+            });
             CURRENT_TOP10Z_TICKETS = [
-                { nums: t1, special: sp1, sqs: r1.sqs, sum: r1.sum, zSum: r1.zSum, entropy: r1.entropy },
-                { nums: t2, special: sp2, sqs: r2.sqs, sum: r2.sum, zSum: r2.zSum, entropy: r2.entropy }
+                makeTicket(t1, sp1, r1, mixed ? 'Ưu tiên Top 10' : 'Gốc v2.8'),
+                makeTicket(t2, sp2, r2, 'Gốc v2.8')
             ];
             updateAddWheelButtonState();
-
             document.getElementById('top10zContainer').classList.remove('hidden');
 
             const poolBalls = document.getElementById('top10zPoolBalls');
@@ -2204,11 +2215,16 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
 
             const poolSkips = bestPool.map(x => EVAL_CONTEXT.skips[x]);
             const meanSkip = (poolSkips.reduce((a,b)=>a+b,0) / 10).toFixed(1);
-            const stratLabel = mInfo.W > 0 ? `Co giãn ${mInfo.W} kỳ (126-split)` : 'Đảo cực 0-bias (126-split)';
-            const consecTag = (hasConsecutivePair(t1) || hasConsecutivePair(t2)) ? ' · Có cặp (N,N+1)' : '';
-            document.getElementById('top10zPoolMetrics').innerText = `Tổng bể: ${poolSum}/180 · ${stratLabel} · Chẵn/Lẻ: ${bestPool.filter(x=>x%2===0).length}C/${bestPool.filter(x=>x%2!==0).length}L · ĐB rời: ${String(sp1).padStart(2,'0')}≠${String(sp2).padStart(2,'0')} · TB vắng: ${meanSkip}${consecTag}`;
+            const consecTag = (hasConsecutivePair(t1) || hasConsecutivePair(t2)) ? ' · Có cặp liền nhau' : '';
+            document.getElementById('top10zPoolMetrics').innerText = `${sideLabel} · Tổng: ${poolSum} · ${r1.evens + r2.evens}C/${r1.odds + r2.odds}L · TB vắng: ${meanSkip}${consecTag}`;
 
-            const renderTicketCard = (nums, sp, r, prefix) => {
+            const renderTicketCard = (ticket, r, index) => {
+                const { nums, special: sp, tag, role } = ticket;
+                const prefix = 'z' + index;
+                document.getElementById(prefix + 'Title').textContent = `Vé ${index} · ${role}`;
+                document.getElementById(prefix + 'Reason').textContent = index === 1 && target
+                    ? `Tổng ${target.sum}: ${target.count} kỳ + ${model.recentSums.get(target.sum) || 0} lượt cộng thêm. Trung vị nhóm: SQS ${target.sqsMedian.toFixed(1)} · H ${target.hMedian.toFixed(3)}.`
+                    : `Giữ nguyên từ cặp gốc, xét 126 cách chia bể 10 số · ${windowLabel}.`;
                 const ctn = document.getElementById(prefix + 'Balls');
                 ctn.innerHTML = '';
                 nums.forEach(n => {
@@ -2226,22 +2242,17 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
                 sSp.innerText = String(sp).padStart(2, '0');
                 ctn.appendChild(sSp);
 
-                const rankIdx = TOP10_Z_STATS.findIndex(item => item.sum === r.sum);
-                const poleTag = r.sum < Z_SUM_MEAN ? 'G−' : 'G+';
-                const rankLabel = rankIdx >= 0 ? `${poleTag} · Top #${rankIdx + 1} · Z=${formatSignedZ(r.zSum)}` : `${poleTag} · Z=${formatSignedZ(r.zSum)}`;
-                document.getElementById(prefix + 'Badge').innerText = rankLabel;
+                document.getElementById(prefix + 'Badge').innerText = `${tag} · Z=${formatSignedZ(r.zSum)}`;
                 document.getElementById(prefix + 'Sum').innerText = `${r.sum} (Z=${formatSignedZ(r.zSum)})`;
                 document.getElementById(prefix + 'Parity').innerText = `${r.odds}L - ${r.evens}C`;
                 document.getElementById(prefix + 'SkipSum').innerText = `${r.skipSum} kỳ`;
                 document.getElementById(prefix + 'Repeat').innerText = `${r.repeatCount} số trùng`;
-                document.getElementById(prefix + 'QR').innerText = `QR75 (${r.d2Theo}) · SQS ${r.sqs.toFixed(1)}`;
+                document.getElementById(prefix + 'QR').innerText = `D² ${r.d2Theo} · SQS ${r.sqs.toFixed(1)} · H ${r.entropy}`;
             };
 
-            renderTicketCard(t1, sp1, r1, 'z1');
-            renderTicketCard(t2, sp2, r2, 'z2');
-
-            const wMsg = mInfo.W > 0 ? `khung co giãn ${mInfo.W} kỳ gần nhất` : 'chế độ đảo cực đều 0-bias';
-            showToast(`Đã sinh bể 10 số theo ${wMsg} (126-split Đảo cực G−/G+, giữ đủ 34/34 cặp N,N+1 + ĐB rời)!`);
+            renderTicketCard(CURRENT_TOP10Z_TICKETS[0], r1, 1);
+            renderTicketCard(CURRENT_TOP10Z_TICKETS[1], r2, 2);
+            showToast(`Đã tạo hai vé Top 10 Z · ${sideLabel} · ĐB khác nhau.`);
             return true;
         }
 
@@ -2275,17 +2286,15 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
 
         function copyTop10ZTickets() {
             if (CURRENT_TOP10Z_TICKETS.length < 2) return;
-            const t1 = CURRENT_TOP10Z_TICKETS[0];
-            const t2 = CURRENT_TOP10Z_TICKETS[1];
-            const winSel = document.getElementById('top10zWindowSelect');
-            const wVal = winSel ? parseInt(winSel.value, 10) : 20;
-            const wLabel = wVal > 0 ? `Khung co giãn ${wVal} kỳ` : 'Đảo cực 0-bias';
-            const text = `🏆 HAI VÉ 5+1 TOP 10 Z ĐẢO CỰC (${wLabel} · 126-split giữ đủ 34/34 cặp N,N+1 · QR75 · ĐB rời nhau):
-Vé 1 (G−): ${t1.nums.map(x=>String(x).padStart(2,'0')).join(' ')} | ĐB: ${String(t1.special).padStart(2,'0')} (Tổng: ${t1.sum} | Z: ${formatSignedZ(t1.zSum)} | SQS: ${t1.sqs})
-Vé 2 (G+): ${t2.nums.map(x=>String(x).padStart(2,'0')).join(' ')} | ĐB: ${String(t2.special).padStart(2,'0')} (Tổng: ${t2.sum} | Z: ${formatSignedZ(t2.zSum)} | SQS: ${t2.sqs})
-Bảo đảm bể 10 số: 5/5 số rơi vào bể ⇒ 100% khớp ≥ 3 số chính (30.000đ+); ĐB₁ ≠ ĐB₂ nâng tỷ lệ có giải lên ~19,0%.`;
+            const lines = CURRENT_TOP10Z_TICKETS.map((ticket, i) =>
+                formatSingleWheelTicketText(ticket, `Vé ${i+1} (${ticket.role} · ${ticket.tag})`) + ` · H: ${ticket.entropy}`
+            );
+            const text = [`HAI VÉ TOP 10 Z · ${CURRENT_TOP10Z_TICKETS[0].windowLabel}`, ...lines,
+                'Hai vé rời nhau, ĐB khác nhau. Xác suất ít nhất một vé khớp ≥ 3 số chính: 9.002/324.632 (≈ 2,773%).'
+            ].join('\n');
+            if (!navigator.clipboard) return prompt('Sao chép 2 vé bên dưới:', text);
             navigator.clipboard.writeText(text).then(() => {
-                showToast("📋 Đã sao chép 2 vé Khung co giãn Top 10 Z vào bộ nhớ tạm!");
+                showToast("Đã sao chép 2 vé Top 10 Z.");
             }).catch(() => {
                 prompt("Sao chép 2 vé bên dưới:", text);
             });
@@ -2340,11 +2349,6 @@ Bảo đảm bể 10 số: 5/5 số rơi vào bể ⇒ 100% khớp ≥ 3 số ch
         }
 
         function renderHistoryTable() {
-            if (TOP10_Z_RANK_MAP.size === 0 && DRAWS_DATA.length > 0) {
-                TOP10_Z_STATS = computeTop10ZStats(DRAWS_DATA);
-                TOP10_Z_SUMS = new Set(TOP10_Z_STATS.map(item => item.sum));
-                TOP10_Z_RANK_MAP = new Map(TOP10_Z_STATS.map((item, idx) => [item.sum, idx + 1]));
-            }
             const tbody = document.getElementById('historyTableBody');
             tbody.innerHTML = DRAWS_DATA.map(d => {
                 const sum = Number(d.num1) + Number(d.num2) + Number(d.num3) + Number(d.num4) + Number(d.num5);
@@ -2364,9 +2368,8 @@ Bảo đảm bể 10 số: 5/5 số rơi vào bể ⇒ 100% khớp ≥ 3 số ch
                 const zTitle = topRank
                     ? `Tổng 5 số = ${sum} · Hạng #${topRank} Top 10 Z_sum`
                     : `Tổng 5 số = ${sum}`;
-                const rowTags = topRank ? `top10 t${topRank} #${topRank}` : '';
                 return `
-                <tr class="hover:bg-brand-border/40 transition" data-tags="${rowTags}">
+                <tr class="hover:bg-brand-border/40 transition" data-rank="${topRank || ''}">
                     <td class="p-2.5 md:p-3 font-semibold text-brand-secondary">#${d.draw_code}</td>
                     <td class="p-2.5 md:p-3 text-gray-400">${d.date}</td>
                     <td class="p-2.5 md:p-3 font-bold">${String(d.num1).padStart(2,'0')}</td>
@@ -2381,15 +2384,18 @@ Bảo đảm bể 10 số: 5/5 số rơi vào bể ⇒ 100% khớp ≥ 3 số ch
                 </tr>
             `;
             }).join('');
+            filterHistory();
         }
 
         function filterHistory() {
             const q = document.getElementById('historySearch').value.trim().toLowerCase();
             const rows = document.getElementById('historyTableBody').getElementsByTagName('tr');
             for (let i = 0; i < rows.length; i++) {
-                const tags = rows[i].dataset.tags || '';
-                const text = (rows[i].innerText + ' ' + tags).toLowerCase();
-                rows[i].style.display = text.includes(q) ? '' : 'none';
+                const row = rows[i];
+                const rank = row.dataset.rank;
+                const match = q === 'top10' ? !!rank : q.startsWith('t') ? !!rank && q === 't' + rank
+                    : !q || row.textContent.toLowerCase().includes(q);
+                row.style.display = match ? '' : 'none';
             }
         }
 
