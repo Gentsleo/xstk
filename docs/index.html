@@ -190,7 +190,7 @@
     <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-brand-border">
         <div>
             <h1 class="text-2xl md:text-3xl font-extrabold text-brand-primary flex items-center gap-2">
-                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">v2.7</span>
+                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">v2.8</span>
             </h1>
             <p class="text-xs md:text-sm text-gray-400 mt-1">
                 Gợi ý vé theo mô hình thực nghiệm kỳ 1–954 &bull; 2 vé chính rời nhau &bull; không tăng xác suất trúng
@@ -609,8 +609,14 @@
 
     <!-- TAB 4: HISTORY -->
     <div id="tab-history" class="tab-content hidden space-y-4">
-        <div class="bg-brand-card border border-brand-border rounded-2xl p-3 md:p-4 shadow-xl flex gap-3">
-            <input id="historySearch" oninput="filterHistory()" type="text" placeholder="Tìm theo kỳ (vd: 01056), ngày (vd: 08/12/2026) hoặc điểm Z (vd: +0.61)..." class="flex-1 p-2.5 md:p-3 bg-brand-dark border border-brand-border rounded-xl focus:outline-none text-xs md:text-sm">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3 md:p-4 shadow-xl space-y-2">
+            <div class="flex gap-3">
+                <input id="historySearch" oninput="filterHistory()" type="text" placeholder="Tìm theo kỳ (vd: 01080), ngày, điểm Z (vd: +0.38) hoặc gõ top10 / T1..T10..." class="flex-1 p-2.5 md:p-3 bg-brand-dark border border-brand-border rounded-xl focus:outline-none text-xs md:text-sm">
+            </div>
+            <div class="text-[11px] md:text-xs text-gray-400 px-1 flex flex-wrap items-center justify-between gap-2">
+                <span>Chú thích <strong class="text-brand-primary">Điểm Z</strong>: chỉ số chân <strong class="text-amber-300">Z<sub>T1</sub>…Z<sub>T10</sub></strong> đánh dấu kỳ thuộc <strong>Top 10 Z_sum</strong> xuất hiện nhiều nhất (hạng 1 → 10).</span>
+                <span class="text-gray-500">Mẹo: gõ <code class="text-amber-300 bg-brand-dark px-1.5 py-0.5 rounded">top10</code> hoặc <code class="text-amber-300 bg-brand-dark px-1.5 py-0.5 rounded">T1</code> để lọc nhanh.</span>
+            </div>
         </div>
         <div class="bg-brand-card border border-brand-border rounded-2xl shadow-xl overflow-x-auto max-h-[600px] overflow-y-auto">
             <table class="w-full text-left text-xs md:text-sm">
@@ -767,9 +773,9 @@
                 document.getElementById('inputNewDate').value = dStr;
             }
 
+            renderTop10ZTable();
             renderHistoryTable();
             renderCharts();
-            renderTop10ZTable();
         }
 
 
@@ -1338,6 +1344,7 @@
         let CURRENT_TOP10Z_TICKETS = [];
         let TOP10_Z_STATS = [];
         let TOP10_Z_SUMS = new Set();
+        let TOP10_Z_RANK_MAP = new Map();
         let WHEEL_SAVED_LIST = [];
 
         function wheelTicketKey(ticket) {
@@ -1811,6 +1818,7 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
         function renderTop10ZTable() {
             TOP10_Z_STATS = computeTop10ZStats(DRAWS_DATA);
             TOP10_Z_SUMS = new Set(TOP10_Z_STATS.map(item => item.sum));
+            TOP10_Z_RANK_MAP = new Map(TOP10_Z_STATS.map((item, idx) => [item.sum, idx + 1]));
             const totalDraws = DRAWS_DATA.length || 1;
             const sumDraws = TOP10_Z_STATS.reduce((acc, x) => acc + x.count, 0);
             const sumGate = TOP10_Z_STATS.reduce((acc, x) => acc + x.gateCount, 0);
@@ -2065,19 +2073,33 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì ít nhất một 
         }
 
         function renderHistoryTable() {
+            if (TOP10_Z_RANK_MAP.size === 0 && DRAWS_DATA.length > 0) {
+                TOP10_Z_STATS = computeTop10ZStats(DRAWS_DATA);
+                TOP10_Z_SUMS = new Set(TOP10_Z_STATS.map(item => item.sum));
+                TOP10_Z_RANK_MAP = new Map(TOP10_Z_STATS.map((item, idx) => [item.sum, idx + 1]));
+            }
             const tbody = document.getElementById('historyTableBody');
             tbody.innerHTML = DRAWS_DATA.map(d => {
                 const sum = Number(d.num1) + Number(d.num2) + Number(d.num3) + Number(d.num4) + Number(d.num5);
                 const zVal = (sum - Z_SUM_MEAN) / Z_SUM_STD;
                 const zText = formatSignedZ(zVal);
                 const zAbs = Math.abs(zVal);
-                const zClass = zAbs <= 1.0
+                const topRank = TOP10_Z_RANK_MAP.get(sum) || null;
+                const zBaseClass = zAbs <= 1.0
                     ? 'bg-emerald-900/50 text-emerald-300 border-emerald-700/60'
                     : (zAbs <= 1.5
                         ? 'bg-amber-900/50 text-amber-300 border-amber-700/60'
                         : 'bg-rose-900/50 text-rose-300 border-rose-700/60');
+                const zClass = topRank ? `${zBaseClass} ring-1 ring-amber-400/50` : zBaseClass;
+                const topSubHtml = topRank
+                    ? `<sub class="ml-0.5 text-[10px] font-extrabold text-amber-300">T${topRank}</sub>`
+                    : '';
+                const zTitle = topRank
+                    ? `Tổng 5 số = ${sum} · Hạng #${topRank} Top 10 Z_sum`
+                    : `Tổng 5 số = ${sum}`;
+                const rowTags = topRank ? `top10 t${topRank} #${topRank}` : '';
                 return `
-                <tr class="hover:bg-brand-border/40 transition">
+                <tr class="hover:bg-brand-border/40 transition" data-tags="${rowTags}">
                     <td class="p-2.5 md:p-3 font-semibold text-brand-secondary">#${d.draw_code}</td>
                     <td class="p-2.5 md:p-3 text-gray-400">${d.date}</td>
                     <td class="p-2.5 md:p-3 font-bold">${String(d.num1).padStart(2,'0')}</td>
@@ -2086,8 +2108,8 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì ít nhất một 
                     <td class="p-2.5 md:p-3 font-bold">${String(d.num4).padStart(2,'0')}</td>
                     <td class="p-2.5 md:p-3 font-bold">${String(d.num5).padStart(2,'0')}</td>
                     <td class="p-2.5 md:p-3 font-bold text-brand-accent">${String(d.special).padStart(2,'0')}</td>
-                    <td class="p-2.5 md:p-3 whitespace-nowrap" title="Tổng 5 số = ${sum}">
-                        <span class="px-2 py-0.5 rounded-lg text-xs font-bold border ${zClass}">${zText}</span>
+                    <td class="p-2.5 md:p-3 whitespace-nowrap" title="${zTitle}">
+                        <span class="inline-block px-2 py-0.5 rounded-lg text-xs font-bold border ${zClass}">${zText}${topSubHtml}</span>
                     </td>
                 </tr>
             `;
@@ -2098,7 +2120,8 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì ít nhất một 
             const q = document.getElementById('historySearch').value.trim().toLowerCase();
             const rows = document.getElementById('historyTableBody').getElementsByTagName('tr');
             for (let i = 0; i < rows.length; i++) {
-                const text = rows[i].innerText.toLowerCase();
+                const tags = rows[i].dataset.tags || '';
+                const text = (rows[i].innerText + ' ' + tags).toLowerCase();
                 rows[i].style.display = text.includes(q) ? '' : 'none';
             }
         }
