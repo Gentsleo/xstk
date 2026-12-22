@@ -190,7 +190,7 @@
     <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-brand-border">
         <div>
             <h1 class="text-2xl md:text-3xl font-extrabold text-brand-primary flex items-center gap-2">
-                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">v2.9</span>
+                🎯 XSTK - Vietlott Lotto 5/35 <span class="text-xs px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">v3.0</span>
             </h1>
             <p class="text-xs md:text-sm text-gray-400 mt-1">
                 Gợi ý vé theo mô hình thực nghiệm kỳ 1–954 &bull; 2 vé chính rời nhau &bull; không tăng xác suất trúng
@@ -481,16 +481,26 @@
                 <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto md:shrink-0 md:max-w-sm">
                     <select id="top10zMode" aria-label="Cách chọn hai vé" onchange="handleGenerateTop10ZWheel()" class="max-w-full px-3 py-2.5 bg-brand-dark border border-brand-border text-gray-200 font-bold rounded-xl text-xs md:text-sm">
                         <option value="mixed">1 vé ưu tiên Top 10 + 1 vé gốc</option>
+                        <option value="bias">Bias bóng theo W + 1 vé gốc (thử nghiệm)</option>
+                        <option value="blend">Phối W10/W20 + 1 vé gốc</option>
+                        <option value="adaptive">Tự học · chọn mềm + 1 vé gốc</option>
+                        <option value="hard">Tự học · tối đa ≥3 + 1 vé gốc</option>
                         <option value="original">2 vé gốc (v2.8)</option>
                     </select>
                     <select id="top10zWindowSelect" aria-label="Khung co giãn" onchange="handleGenerateTop10ZWheel()" class="max-w-full px-3 py-2.5 bg-brand-dark border border-brand-border text-gray-200 font-bold rounded-xl text-xs md:text-sm">
+                        <option value="5">5 kỳ gần nhất</option>
                         <option value="10">10 kỳ gần nhất</option>
                         <option value="15">15 kỳ gần nhất</option>
                         <option value="20" selected>20 kỳ gần nhất</option>
+                        <option value="25">25 kỳ gần nhất</option>
                         <option value="30">30 kỳ gần nhất</option>
+                        <option value="35">35 kỳ gần nhất</option>
+                        <option value="40">40 kỳ gần nhất</option>
+                        <option value="45">45 kỳ gần nhất</option>
                         <option value="50">50 kỳ gần nhất</option>
                         <option value="0">Tắt trọng số gần đây</option>
                     </select>
+                    <span id="top10zPoolWindow" class="hidden text-xs text-gray-400">Tổng và vé gốc: W20</span>
                     <button onclick="handleGenerateTop10ZWheel()" class="px-5 py-3 bg-brand-primary text-gray-900 font-extrabold rounded-xl hover:bg-blue-300 active:scale-95 transition shadow-lg text-xs md:text-sm flex items-center gap-2">
                         🎲 Gợi Ý 2 Vé Top 10 Z
                     </button>
@@ -499,10 +509,17 @@
 
             <div class="bg-blue-950/40 border border-blue-800/60 rounded-xl p-4 text-xs md:text-sm text-blue-200 space-y-1.5">
                 <p id="top10zElasticSummary" class="text-amber-200/90 font-medium" role="status"></p>
+                <div id="top10zLearning" class="hidden rounded-xl bg-brand-dark p-3 space-y-2">
+                    <div id="top10zLearnerStatus" class="font-semibold text-gray-200"></div>
+                    <div id="top10zShares" class="flex flex-wrap gap-1.5"></div>
+                    <p class="text-gray-400">Điểm log so với chọn đều trên 5 số chính: dương là dự báo tốt hơn, âm là kém hơn trong các kỳ đã chấm. Tạo lại vé không làm mô hình học thêm.</p>
+                </div>
                 <details>
                     <summary class="cursor-pointer font-bold">Cách chọn vé và giới hạn xác suất</summary>
                     <p class="mt-2">Cặp gốc: rút 10 số theo trọng số từng bóng, xét 126 cách chia và ưu tiên giữ cặp liền nhau hoặc từng xuất hiện cùng nhau. Không ép mỗi vùng phải có một số.</p>
                     <p class="mt-2">Chế độ kết hợp giữ nguyên một vé gốc. Vé ưu tiên rút tổng theo số lần xuất hiện toàn lịch sử, cộng thêm một lần cho mỗi lần xuất hiện trong khung đã chọn. Với tổng đó, bộ gần trung vị SQS và H được ưu tiên theo độ rộng P25–P75. Ngoài khoảng vẫn có thể được chọn.</p>
+                    <p class="mt-2">Bias bóng theo W (thử nghiệm): trong cùng tổng, Vé 1 còn được ưu tiên theo tích trọng số 5 bóng của bể gốc. Không loại thêm bộ nào. Tắt trọng số gần đây để trở về cách chọn của v2.9.</p>
+                    <p class="mt-2">Ba chế độ thử nghiệm W10/W20 giữ tổng và Vé 2 theo W20. Phối W10/W20 dùng trung bình nhân trọng số bóng. Tự học chấm 7 cách dự báo sau mỗi kết quả. Chọn mềm ưu tiên điểm khớp ≥3 và SQS/H; tối đa chỉ lấy bộ có điểm khớp ≥3 cao nhất trong cùng tổng, phân hạng hòa bằng SQS/H. Đây là điểm theo mô hình, chưa phải lợi thế thực tế.</p>
                     <p class="mt-2">Nếu cả 5 số quay ra đều trong bể 10 số, ít nhất một vé khớp ≥ 3 số chính. Xác suất khớp ≥ 3 số khi chưa biết kết quả là 9.002/324.632 ≈ 2,773% cho cả cặp. Trọng số chỉ thay đổi cách chọn, không làm tăng xác suất trúng khi quay đều, độc lập.</p>
                 </details>
                 <p id="top10zSummaryText">
@@ -516,6 +533,24 @@
 
         <!-- Top 10 Z Wheel Display Container -->
         <div id="top10zContainer" class="hidden space-y-6">
+            
+        <details id="top10Duel" class="rounded-2xl border border-brand-border bg-brand-card p-4 text-xs text-gray-300">
+            <summary class="cursor-pointer font-semibold text-brand-primary text-sm">
+                Thi đấu tiến cứu · Chờ kỳ #1085 · 0 kỳ mới · Chưa có kết quả
+            </summary>
+            <p class="mt-3">Mục tiêu: đánh bại v2.9 W20 trên những kỳ chưa từng nhìn thấy. Cùng tổng, cùng Vé 2, mỗi phương án chỉ dùng hai vé.</p>
+            <p class="mt-2 text-brand-secondary">Các kỳ đến #1084 chỉ dùng làm lịch sử. Chưa có bằng chứng từ kỳ mới.</p>
+            <div class="overflow-x-auto my-3">
+                <table class="w-full text-right whitespace-nowrap">
+                    <thead class="text-gray-400"><tr><th class="text-left py-2">Vé 1</th><th>Δ ≥3</th><th>log E</th><th>Đánh giá</th></tr></thead>
+                    <tbody><tr class="border-t border-brand-border"><th class="py-2 text-left font-medium">Bias W20</th><td class="pl-2">—</td><td class="pl-2">—</td><td class="pl-2">Chờ</td></tr><tr class="border-t border-brand-border"><th class="py-2 text-left font-medium">Phối W10/W20</th><td class="pl-2">—</td><td class="pl-2">—</td><td class="pl-2">Chờ</td></tr><tr class="border-t border-brand-border"><th class="py-2 text-left font-medium">Tự học mềm</th><td class="pl-2">—</td><td class="pl-2">—</td><td class="pl-2">Chờ</td></tr><tr class="border-t border-brand-border"><th class="py-2 text-left font-medium">Tự học tối đa</th><td class="pl-2">—</td><td class="pl-2">—</td><td class="pl-2">Chờ</td></tr></tbody>
+                </table>
+            </div>
+            <p>Δ là mức tăng ước tính so với v2.9, tính bằng điểm phần trăm, khi ít nhất một vé khớp ≥3 số chính.</p>
+            <p class="mt-2">Cần ít nhất 100 kỳ mới, Δ ≥ 0.01 điểm %, cận dưới 95% đã hiệu chỉnh &gt; 0 và log E ≥ 4.382. Riêng hai chế độ tự học còn cần điểm log dự báo ≥ 2.996.</p>
+            <p class="mt-2 text-gray-400">Chỉ chấm dữ liệu khi tạo trang. Kỳ nhập trên thiết bị và số lần bấm tạo vé không được tính. Đạt ngưỡng chỉ để xem xét, không tự đổi mặc định.</p>
+        </details>
+    
             <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-3">
                 <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-brand-border pb-3">
                     <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">
@@ -729,9 +764,12 @@
         const MIN_SQS = 80.0;
         const MIN_ENTROPY = 1.5;
         const MAX_SUGGESTIONS = 20;
+        const CALIBRATION_LAST_DRAW = 954;
         let LOCAL_DRAWS = [];
         let DRAWS_DATA = [];
         let EVAL_CONTEXT = null;
+        let learnedTop10 = null;
+        let blendedTop10 = null;
 
         function loadLocalStorageDraws() {
             try {
@@ -774,6 +812,8 @@
             DRAWS_DATA = getAllDraws();
             EVAL_CONTEXT = null;
             elasticModel = null;
+            learnedTop10 = null;
+            blendedTop10 = null;
             const total = DRAWS_DATA.length;
             const latest = DRAWS_DATA[0];
 
@@ -2131,37 +2171,255 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
             return 0.25 + 0.75 / (1 + s * s + h * h);
         }
 
-        function samplePriorityTicket(stats, fixed) {
+        // Z[i,k,s] is the total product weight of k-subsets of available[i:] summing to s.
+        // Conditioning before sampling avoids biasing whichever ball completes the sum.
+        function weightedSumSampler(available, target, logProbs) {
+            const width = target + 1;
+            const stride = 6 * width;
+            const z = new Float64Array((available.length + 1) * stride);
+            const weights = available.map(b => Math.exp(logProbs[b]));
+            z[available.length * stride] = 1;
+            for (let i = available.length - 1; i >= 0; i--) {
+                const b = available[i];
+                z[i * stride] = 1;
+                for (let k = 1; k <= Math.min(5, available.length - i); k++) {
+                    const row = i * stride + k * width;
+                    for (let s = k * b; s <= target; s++) {
+                        z[row + s] = z[row + stride + s] + weights[i] * z[row + stride - width + s - b];
+                    }
+                }
+            }
+            if (!z[5 * width + target]) return null;
+            return () => {
+                const nums = [];
+                let s = target;
+                for (let i = 0, k = 5; k > 0; i++) {
+                    const row = i * stride + k * width + s;
+                    const skip = z[row + stride];
+                    if (!skip || (skip < z[row] && secureUniform01() * z[row] >= skip)) {
+                        nums.push(available[i]);
+                        s -= available[i];
+                        k--;
+                    }
+                }
+                return nums;
+            };
+        }
+
+        function samplePriorityTicket(stats, fixed, logProbs) {
             const available = [];
             for (let n = 1; n <= 35; n++) if (!fixed.includes(n)) available.push(n);
-            // Each feasible 5-set has exactly five possible omitted balls.
+            const sample = logProbs && weightedSumSampler(available, stats.sum, logProbs);
+            if (logProbs && !sample) return null;
             for (let attempt = 0; attempt < MAX_MODEL_ATTEMPTS_PER_TICKET; attempt++) {
-                const nums = sampleDistinct(4, available);
-                const last = stats.sum - nums[0] - nums[1] - nums[2] - nums[3];
-                if (last < 1 || last > 35 || fixed.includes(last) || nums.includes(last)) continue;
-                nums.push(last);
-                nums.sort((a, b) => a - b);
+                const nums = sample ? sample() : sampleDistinct(4, available);
+                if (!sample) {
+                    // Under v2.9 each feasible 5-set has five equiprobable omissions.
+                    const last = stats.sum - nums[0] - nums[1] - nums[2] - nums[3];
+                    if (last < 1 || last > 35 || fixed.includes(last) || nums.includes(last)) continue;
+                    nums.push(last);
+                    nums.sort((a, b) => a - b);
+                }
                 const score = scoreMain(nums);
                 if (score.modelAccepted && secureUniform01() < top10ShapeWeight(score, stats)) return nums;
             }
             return null;
         }
 
-        function prioritizeTop10Pair(original, eligible, model) {
+        // Embedded by generate_web_app.py. Only real main-ball results update this model.
+const TOP10_TOTAL = 324632;
+const TOP10_FAIR_THREE = 4501 / TOP10_TOTAL;
+const TOP10_EXPERT_NAMES = ['Đều', 'Nóng 10', 'Lạnh 10', 'Nóng 20', 'Lạnh 20', 'Tăng tốc', 'Đảo chiều'];
+
+// Recurrence for the elementary symmetric polynomials e_0 ... e_5.
+// A component gives any five-set S probability product(w[b], b in S) / e_5.
+function top10Component(weights, share) {
+    const e = [1, 0, 0, 0, 0, 0];
+    for (let b = 1; b <= 35; b++) {
+        for (let k = 5; k > 0; k--) e[k] += weights[b] * e[k - 1];
+    }
+    return {weights, share, e};
+}
+
+function top10Experts(short, long, shares) {
+    const weights = shares.map(() => new Float64Array(36));
+    const tilt = z => Math.exp(0.18 * Math.max(-2.5, Math.min(2.5, z)));
+    for (let b = 1; b <= 35; b++) {
+        weights[0][b] = 1;
+        weights[1][b] = tilt((7 * short[b] - 10) / Math.sqrt(60));
+        weights[2][b] = 1 / weights[1][b];
+        weights[3][b] = tilt((7 * long[b] - 20) / Math.sqrt(120));
+        weights[4][b] = 1 / weights[3][b];
+        // Contrast the latest 10 with the preceding, non-overlapping 10.
+        weights[5][b] = tilt(7 * (2 * short[b] - long[b]) / Math.sqrt(120));
+        weights[6][b] = 1 / weights[5][b];
+    }
+    return weights.map((w, i) => top10Component(w, shares[i]));
+}
+
+// Newest first, as in getAllDraws(). Score with yesterday's distribution before
+// applying Bayes' rule and redistributing 2% to the prior (fixed share).
+function replayTop10(draws, onScore) {
+    if (draws.length < 20) throw new Error('Cần đủ 20 kỳ để học W10/W20.');
+    const prior = TOP10_EXPERT_NAMES.map((_, i) => i ? 0.5 / (TOP10_EXPERT_NAMES.length - 1) : 0.5);
+    const short = new Uint8Array(36), long = new Uint8Array(36);
+    const recent = new Float64Array(100);
+    let shares = prior, experts, scored = 0, logGain = 0;
+    const balls = d => [d.num1, d.num2, d.num3, d.num4, d.num5].map(Number);
+    for (let i = draws.length - 1; i >= 0; i--) {
+        const nums = balls(draws[i]);
+        const seen = draws.length - 1 - i;
+        if (seen && Number(draws[i].draw_id) !== Number(draws[i + 1].draw_id) + 1) {
+            throw new Error('Lịch sử thiếu kỳ hoặc sai thứ tự. Hãy đồng bộ trước khi tự học.');
+        }
+        if (new Set(nums).size !== 5 || nums.some(b => !Number.isInteger(b) || b < 1 || b > 35)) {
+            throw new Error(`Bộ số kỳ #${draws[i].draw_id} không hợp lệ.`);
+        }
+        if (seen >= 20) {
+            const masses = experts.map(({weights, share, e}) => {
+                let p = share / e[5];
+                for (const b of nums) p *= weights[b];
+                return p;
+            });
+            const probability = masses.reduce((s, p) => s + p, 0);
+            const gain = Math.log(probability * TOP10_TOTAL);
+            if (onScore) onScore(draws[i], experts, gain);
+            logGain += gain - recent[scored % recent.length];
+            recent[scored % recent.length] = gain;
+            scored++;
+            shares = masses.map((p, j) => 0.98 * p / probability + 0.02 * prior[j]);
+        }
+        if (seen >= 10) for (const b of balls(draws[i + 10])) short[b]--;
+        if (seen >= 20) for (const b of balls(draws[i + 20])) long[b]--;
+        for (const b of nums) { short[b]++; long[b]++; }
+        if (seen >= 19) experts = top10Experts(short, long, shares);
+    }
+    return {experts, scored, recentCount: Math.min(scored, recent.length), logGain};
+}
+
+// The complement includes the fixed second ticket: it is excluded from our
+// choice, NOT from the actual draw. Bounded tilts keep subtraction well scaled.
+function top10HitUtility(nums, experts) {
+    let utility = 0;
+    for (const {weights, share, e} of experts) {
+        let a = 0, b = 0, c = 0, d = 0, f = 0;
+        for (const n of nums) {
+            const w = weights[n];
+            f += w * d;
+            d += w * c;
+            c += w * b;
+            b += w * a;
+            a += w;
+        }
+        const other1 = e[1] - a;
+        const other2 = e[2] - b - a * other1;
+        utility += share * (c * other2 + d * other1 + f) / e[5];
+    }
+    return utility;
+}
+
+function top10Blend(short, long) {
+    return short.logProbs.map((x, b) => (x + long.logProbs[b]) / 2);
+}
+
+function top10SetsForSum(sum) {
+    const sets = [];
+    for (let a = 1; a <= 31; a++)
+    for (let b = a + 1; b <= 32; b++)
+    for (let c = b + 1; c <= 33; c++) {
+        const rest = sum - a - b - c;
+        for (let d = Math.max(c + 1, rest - 35); 2 * d < rest; d++) {
+            const nums = [a, b, c, d, rest - d];
+            const score = scoreMain(nums);
+            if (score.modelAccepted) sets.push({nums, score});
+        }
+    }
+    return sets;
+}
+
+function scoreTop10Candidate(t, stats, experts) {
+    t.base = top10ShapeWeight(t.score, stats);
+    t.utility = top10HitUtility(t.nums, experts);
+    t.soft = t.base * (t.utility / TOP10_FAIR_THREE) ** 4;
+}
+
+function betterTop10Candidate(t, best) {
+    return !best || t.utility > best.utility || (t.utility === best.utility && t.base > best.base);
+}
+
+function adaptiveTop10Ticket(stats, fixed, experts, hard) {
+    const sets = top10SetsForSum(stats.sum);
+    let total = 0, count = 0, best = null;
+    for (const t of sets) {
+        if (t.nums.some(b => fixed.includes(b))) continue;
+        scoreTop10Candidate(t, stats, experts);
+        count++;
+        total += t.soft;
+        if (betterTop10Candidate(t, best)) best = t;
+    }
+    if (!best) throw new Error(`Không có vé hợp lệ rời vé gốc với tổng ${stats.sum}.`);
+    if (hard) return {nums: best.nums, count};
+    let r = secureUniform01() * total;
+    const chosen = sets.find(t => t.soft && (r -= t.soft) < 0);
+    return {nums: chosen.nums, count};
+}
+
+
+        function top10SumWeight(item, model) {
+            return item.count + (model.recentSums.get(item.sum) || 0);
+        }
+
+        function fixedTop10Ticket(original, sum) {
+            return original.bipolar && sum >= Z_SUM_MEAN ? original.t1 : original.t2;
+        }
+
+        function prioritizeTop10Pair(original, eligible, model, mode = 'mixed') {
             // Select the sum first, not the best of many pools. Keep the opposite
             // original ticket unchanged, so every eligible rank can be targeted.
-            const weight = item => item.count + (model.recentSums.get(item.sum) || 0);
-            let r = secureBoundedInt(eligible.reduce((total, item) => total + weight(item), 0));
-            const target = eligible.find(item => (r -= weight(item)) < 0);
-            const fixed = original.bipolar && target.sum >= Z_SUM_MEAN ? original.t1 : original.t2;
-            const priority = samplePriorityTicket(target, fixed);
+            let r = secureBoundedInt(eligible.reduce((total, item) => total + top10SumWeight(item, model), 0));
+            const target = eligible.find(item => (r -= top10SumWeight(item, model)) < 0);
+            const fixed = fixedTop10Ticket(original, target.sum);
+            if (mode === 'adaptive' || mode === 'hard') {
+                if (!learnedTop10) learnedTop10 = replayTop10(DRAWS_DATA);
+                const choice = adaptiveTop10Ticket(target, fixed, learnedTop10.experts, mode === 'hard');
+                return { t1: choice.nums, t2: fixed, bipolar: original.bipolar, target, candidates: choice.count };
+            }
+            let logits = mode === 'bias' && model.W ? model.logProbs : null;
+            if (mode === 'blend') {
+                if (!blendedTop10) blendedTop10 = top10Blend(computeElasticWindowModel(10), model);
+                logits = blendedTop10;
+            }
+            const priority = samplePriorityTicket(target, fixed, logits);
             if (!priority) throw new Error(`Không tìm được vé ưu tiên tổng ${target.sum} rời vé gốc. Hãy thử lại.`);
             return { t1: priority, t2: fixed, bipolar: original.bipolar, target };
         }
 
+        function showTop10Learning() {
+            const { experts, recentCount, logGain } = learnedTop10;
+            const next = DRAWS_DATA[0].draw_id + 1;
+            document.getElementById('top10zLearnerStatus').textContent =
+                `Thử nghiệm cho kỳ #${next} · Điểm log cộng dồn ${recentCount} kỳ gần nhất: ${logGain > 0 ? '+' : ''}${logGain.toFixed(3)}`;
+            const items = experts.map((expert, i) => {
+                const chip = document.createElement('span');
+                chip.className = 'rounded-md border border-brand-border px-2 py-1 text-blue-200';
+                chip.textContent = `${TOP10_EXPERT_NAMES[i]} · ${(100 * expert.share).toFixed(1)}%`;
+                return chip;
+            });
+            document.getElementById('top10zShares').replaceChildren(...items);
+            document.getElementById('top10zLearning').classList.remove('hidden');
+        }
+
         function handleGenerateTop10ZWheel() {
-            const windowSize = Number(document.getElementById('top10zWindowSelect').value);
-            const mixed = document.getElementById('top10zMode').value === 'mixed';
+            const mode = document.getElementById('top10zMode').value;
+            const learning = mode === 'adaptive' || mode === 'hard';
+            const pairedWindows = learning || mode === 'blend';
+            const select = document.getElementById('top10zWindowSelect');
+            select.classList.toggle('hidden', pairedWindows);
+            document.getElementById('top10zPoolWindow').classList.toggle('hidden', !pairedWindows);
+            document.getElementById('top10zLearning').classList.add('hidden');
+            const windowSize = pairedWindows ? 20 : Number(select.value);
+            const mixed = mode !== 'original';
+            const bias = mode === 'bias' && windowSize > 0;
             const summary = document.getElementById('top10zElasticSummary');
             if (!elasticModel || elasticModel.W !== Math.min(windowSize, DRAWS_DATA.length)) {
                 elasticModel = computeElasticWindowModel(windowSize);
@@ -2172,7 +2430,7 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
             try {
                 const original = sampleElasticBipolarTop10ZPair(model, eligible);
                 if (!original) throw new Error('Không tìm được cặp Top 10 Z rời nhau đạt cổng với dữ liệu hiện tại.');
-                pair = mixed ? prioritizeTop10Pair(original, eligible, model) : original;
+                pair = mixed ? prioritizeTop10Pair(original, eligible, model, mode) : original;
                 [sp1, sp2] = chooseDisjointSpecialPair();
             } catch (err) {
                 CURRENT_TOP10Z_TICKETS = [];
@@ -2183,6 +2441,7 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
                 return false;
             }
             const { t1, t2, target } = pair;
+            if (learning) showTop10Learning();
             const r1 = evaluateCombo(t1);
             const r2 = evaluateCombo(t2);
             const bestPool = [...t1, ...t2].sort((a, b) => a - b);
@@ -2197,8 +2456,10 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
                 nums, special, role, windowLabel, sqs: r.sqs, sum: r.sum, zSum: r.zSum, entropy: r.entropy,
                 tag: `${r.sum < Z_SUM_MEAN ? 'G−' : 'G+'} · T${TOP10_Z_RANK_MAP.get(r.sum)}`
             });
+            const roles = { blend: 'Phối W10/W20', adaptive: 'Tự học · chọn mềm', hard: 'Tự học · tối đa ≥3', original: 'Gốc v2.8' };
+            const role = roles[mode] || (bias ? 'Bias bóng theo W' : 'Ưu tiên Top 10');
             CURRENT_TOP10Z_TICKETS = [
-                makeTicket(t1, sp1, r1, mixed ? 'Ưu tiên Top 10' : 'Gốc v2.8'),
+                makeTicket(t1, sp1, r1, role),
                 makeTicket(t2, sp2, r2, 'Gốc v2.8')
             ];
             updateAddWheelButtonState();
@@ -2222,9 +2483,18 @@ Nếu cả 5 số chính quay ra nằm trong bể 10 số thì một vé khớp 
                 const { nums, special: sp, tag, role } = ticket;
                 const prefix = 'z' + index;
                 document.getElementById(prefix + 'Title').textContent = `Vé ${index} · ${role}`;
-                document.getElementById(prefix + 'Reason').textContent = index === 1 && target
-                    ? `Tổng ${target.sum}: ${target.count} kỳ + ${model.recentSums.get(target.sum) || 0} lượt cộng thêm. Trung vị nhóm: SQS ${target.sqsMedian.toFixed(1)} · H ${target.hMedian.toFixed(3)}.`
-                    : `Giữ nguyên từ cặp gốc, xét 126 cách chia bể 10 số · ${windowLabel}.`;
+                let reason = `Giữ nguyên từ cặp gốc, xét 126 cách chia bể 10 số · ${windowLabel}.`;
+                if (index === 1 && target) {
+                    reason = `Tổng ${target.sum}: ${target.count} kỳ + ${model.recentSums.get(target.sum) || 0} lượt cộng thêm. `;
+                    if (learning) {
+                        reason += `${mode === 'hard' ? 'Điểm khớp ≥3 cao nhất' : 'Rút theo điểm khớp ≥3 và SQS/H'} trong ${pair.candidates} bộ hợp lệ cùng tổng, rời Vé 2.`;
+                    } else {
+                        reason += `Trung vị nhóm: SQS ${target.sqsMedian.toFixed(1)} · H ${target.hMedian.toFixed(3)}.`;
+                        if (bias) reason += ` Thử nghiệm: nhân thêm trọng số 5 bóng (W${model.W}).`;
+                        if (mode === 'blend') reason += ' Trọng số bóng phối đều W10 và W20 trên thang log.';
+                    }
+                }
+                document.getElementById(prefix + 'Reason').textContent = reason;
                 const ctn = document.getElementById(prefix + 'Balls');
                 ctn.innerHTML = '';
                 nums.forEach(n => {
