@@ -12958,5 +12958,53 @@
     "num5": 30,
     "special": 2,
     "numbers_str": "01 20 23 24 30 | 02"
+  },
+  {
+    "draw_id": 1081,
+    "draw_code": "01081",
+    "date": "21/12/2026",
+    "num1": 8,
+    "num2": 14,
+    "num3": 16,
+    "num4": 20,
+    "num5": 30,
+    "special": 7,
+    "numbers_str": "08 14 16 20 30 | 07"
+  },
+  {
+    "draw_id": 1082,
+    "draw_code": "01082",
+    "date": "21/12/2026",
+    "num1": 5,
+    "num2": 15,
+    "num3": 21,
+    "num4": 22,
+    "num5": 23,
+    "special": 1,
+    "numbers_str": "05 15 21 22 23 | 01"
+  },
+  {
+    "draw_id": 1083,
+    "draw_code": "01083",
+    "date": "22/12/2026",
+    "num1": 2,
+    "num2": 11,
+    "num3": 27,
+    "num4": 31,
+    "num5": 34,
+    "special": 12,
+    "numbers_str": "02 11 27 31 34 | 12"
+  },
+  {
+    "draw_id": 1084,
+    "draw_code": "01084",
+    "date": "22/12/2026",
+    "num1": 6,
+    "num2": 10,
+    "num3": 24,
+    "num4": 25,
+    "num5": 31,
+    "special": 4,
+    "numbers_str": "06 10 24 25 31 | 04"
   }
 ]
