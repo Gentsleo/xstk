@@ -10,7 +10,7 @@ from qr_filter import (
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = "v2.13"
+APP_VERSION = "v3.0"
 
 with open(os.path.join(BASE_DIR, "top10_adaptive.js"), encoding="utf-8") as f:
     top10_adaptive = f.read()
