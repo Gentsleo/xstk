@@ -453,8 +453,9 @@ def update_once():
     
     # Refresh static web app files (index.html & docs/index.html)
     gen_script = os.path.join(BASE_DIR, "generate_web_app.py")
-    if os.path.exists(gen_script):
-        subprocess.run([sys.executable, gen_script], cwd=BASE_DIR, capture_output=True)
+    # GitHub Actions has a dedicated build step, including the no-new-draw path.
+    if os.environ.get("GITHUB_ACTIONS") != "true" and os.path.exists(gen_script):
+        subprocess.run([sys.executable, gen_script], cwd=BASE_DIR, check=True)
         log("[✓] Đã tạo lại index.html và docs/index.html cho Web App!")
 
     # Publish updates to GitHub Pages
@@ -471,6 +472,7 @@ DATA_TARGET_FILES = [
     "charts/02_zscore_standardized_balls.png",
     "charts/03_sum_histogram.png",
     "charts/04_special_numbers.png",
+    "reports/top10_duel_1084.json",
     "index.html",
     "docs/index.html"
 ]

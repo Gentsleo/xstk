@@ -1,7 +1,7 @@
 'use strict';
 const {createHash} = require('crypto');
 const createEngine = require('./top10_engine');
-const modes = ['bias', 'blend', 'adaptive', 'hard'];
+const {modes} = require('./top10_duel').rules;
 const mean = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
@@ -23,9 +23,15 @@ function snapshot(app, last, pairsPerSum) {
         nextHard: {id: last + 1, t1, t2, special, candidates}};
 }
 
-function verify(app, lock) {
+function verify(app, lock, lockDigest) {
+    for (const d of app.draws) {
+        if (!Number.isInteger(d.special) || d.special < 1 || d.special > 12) {
+            throw new Error(`Invalid special at #${d.draw_id}`);
+        }
+    }
     if (!lock || !Number.isSafeInteger(lock.last) || !Number.isSafeInteger(lock.pairsPerSum) ||
         lock.pairsPerSum < 1 || lock.engine !== app.engineHash ||
+        (lockDigest !== undefined && lockDigest !== digest(lock)) ||
         digest(lock) !== digest(snapshot(app, lock.last, lock.pairsPerSum))) {
         throw new Error('Frozen model, history or reference pair changed');
     }
@@ -64,6 +70,11 @@ function report(app, rows, forecasts, state, repeats, lock) {
         nextShares: Object.fromEntries(state.experts.map((e, i) => [app.TOP10_EXPERT_NAMES[i], e.share])),
         recentLogGain: state.logGain, recentCount: state.recentCount
     };
+    result.lockDigest = digest(result.lock);
+    if (lock) {
+        result.recentCount = Math.min(n, 100);
+        result.recentLogGain = n ? rows.slice(-100).reduce((s, r) => s + forecasts.get(r.id).gain, 0) : null;
+    }
     if (!n) return result;
     if (lock) {
         const draw = app.draws[n - 1];

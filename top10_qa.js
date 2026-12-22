@@ -1,18 +1,28 @@
 'use strict';
 const createEngine = require('./top10_engine');
-const seed = 535;
+const duel = require('./top10_duel');
+const seed = duel.rules.seed;
 const app = createEngine(seed);
 const args = process.argv.slice(2);
-const prospective = args[0] === '--prospective';
+const official = args[0] === '--duel';
+const prospective = official || args[0] === '--prospective';
 const adaptive = prospective || args[0] === '--adaptive';
 if (adaptive) args.shift();
 const tracking = adaptive && require('./top10_tracking');
-if (prospective && args.length !== 1) throw new Error('Usage: ./xstk.sh top10-qa --prospective report.json');
-const lock = prospective && JSON.parse(require('fs').readFileSync(args.shift(), 'utf8')).lock;
-if (prospective) tracking.verify(app, lock);
+if (official && args[0] === '--stdin') args.shift();
+if (prospective && !official && args.length !== 1) throw new Error('Usage: ./xstk.sh top10-qa --prospective report.json');
+const source = official ? require('./reports/top10_adaptive_1084.json') :
+    prospective && JSON.parse(require('fs').readFileSync(args.shift(), 'utf8'));
+const lock = source && source.lock;
+if (prospective) tracking.verify(app, lock, source.lockDigest);
+// The original 1084 report predates lockDigest. Never silently downgrade it
+// to a different, unregistered budget. Other runs are descriptive only.
+const registered = official || (prospective && lock.last + 1 === duel.rules.first &&
+    (!source.lockDigest || lock.pairsPerSum === duel.rules.pairsPerSum));
+if (registered) duel.verifyProtocol(lock, require('./reports/top10_protocol_1084.json'));
 const repeats = prospective ? lock.pairsPerSum : args.length ? Number(args.shift()) : 8;
 if (!Number.isSafeInteger(repeats) || repeats < 1 || args.length) {
-    throw new Error('Usage: ./xstk.sh top10-qa [--adaptive] [pairs per sum] | --prospective report.json');
+    throw new Error('Usage: ./xstk.sh top10-qa [--adaptive] [pairs per sum] | --prospective report.json | --duel');
 }
 const windows = adaptive ? [20] : Array.from({length: 11}, (_, i) => i * 5);
 const grid = windows.map(W => ({W, rows: []}));
@@ -38,12 +48,13 @@ function setsForSum(sum) {
 // Integrate over all possible first tickets. Only the opposite ticket is simulated.
 // P(T | sum, fixed) is proportional to shape(T) times the product of ball weights
 // (v2.9: shape alone). No QR-ineligible or overlapping set contributes to either law.
-function measure(target, eligible, model, actual, hot, row, mass, blend) {
+function measure(target, eligible, model, actual, hot, row, mass, blend, risk) {
     const sets = setsForSum(target.sum);
     for (const t of sets) {
         t.bias = model.W ? t.base * Math.exp(t.nums.reduce((x, b) => x + model.logProbs[b], 0)) : t.base;
         t.hot = overlap(t.nums, hot);
         if (adaptive) t.blend = t.base * Math.exp(t.nums.reduce((x, b) => x + blend[b], 0));
+        if (risk) t.baseMass = t.biasMass = t.blendMass = t.adaptiveMass = t.hardMass = 0;
     }
     for (let i = 0; i < repeats; i++) {
         const pair = app.sampleElasticBipolarTop10ZPair(model, eligible);
@@ -92,18 +103,32 @@ function measure(target, eligible, model, actual, hot, row, mass, blend) {
             row.adaptive3 += mass * soft3 / softTotal;
             row.hard3 += mass * (best.hits >= 3);
         }
+        if (risk) {
+            // Marginalize the first ticket over exactly the same fixed-ticket
+            // samples for each policy. No observed hits enter this calculation.
+            best.hardMass += mass;
+            for (const t of sets) {
+                if ((lo & t.lo) || (hi & t.hi)) continue;
+                t.baseMass += mass * t.base / p;
+                t.biasMass += mass * t.bias / q;
+                t.blendMass += mass * t.blend / blendTotal;
+                t.adaptiveMass += mass * t.soft / softTotal;
+            }
+        }
     }
+    if (risk) for (const t of sets) risk.add(t);
 }
 
 const cutoff = prospective ? lock.last : app.CALIBRATION_LAST_DRAW;
 const targets = app.draws.filter(d => d.draw_id > cutoff).reverse();
+if (registered) duel.verifyPublishedDraws(targets);
 if (!adaptive && targets.length < 2) throw new Error('Need at least two draws after SQS calibration');
 const forecasts = new Map();
 const state = adaptive && app.replayTop10(app.draws, (draw, experts, gain) => {
     if (draw.draw_id > cutoff) forecasts.set(draw.draw_id, {experts, gain});
 });
 for (const draw of targets) {
-    app.before(draw.draw_id);
+    app.before(draw.draw_id, registered ? seed + draw.draw_id : undefined);
     const ranked = app.computeTop10ZStats();
     const eligible = app.eligibleTop10Sums(ranked);
     if (!eligible.length) throw new Error(`No eligible sum before #${draw.draw_id}`);
@@ -128,9 +153,11 @@ for (const draw of targets) {
         const row = {id: draw.draw_id, sumHit: match ? app.top10SumWeight(match, model) / total : 0,
             fixed3: 0, fixed4: 0, base3: 0, bias3: 0, base4: 0, bias4: 0,
             base5: 0, bias5: 0, baseHot: 0, biasHot: 0, blend3: 0, adaptive3: 0, hard3: 0};
+        const risk = registered && duel.lossBounds();
         for (const target of eligible) {
-            measure(target, eligible, model, actual, hot, row, app.top10SumWeight(target, model) / total / repeats, blend);
+            measure(target, eligible, model, actual, hot, row, app.top10SumWeight(target, model) / total / repeats, blend, risk);
         }
+        if (risk) row.bounds = risk.values();
         // Disjoint tickets cannot both match >=3 of the same five balls.
         row.delta3 = row.bias3 - row.base3;
         rows.push(row);
@@ -139,6 +166,16 @@ for (const draw of targets) {
 
 if (adaptive) {
     const report = tracking.report(app, grid[0].rows, forecasts, state, repeats, lock);
+    if (registered) {
+        const rows = grid[0].rows;
+        report.duel = duel.assess(report, rows);
+        report.duel.trials = rows.map((r, i) => ({
+            id: r.id, result: duel.outcome(targets[i]), logGain: forecasts.get(r.id).gain,
+            basePair3: r.base3 + r.fixed3,
+            delta3: Object.fromEntries(duel.rules.modes.map(mode => [mode, r[mode + '3'] - r.base3])),
+            bounds: Object.fromEntries(duel.rules.modes.map((mode, m) => [mode, r.bounds[m]]))
+        }));
+    }
     console.log(JSON.stringify(report, null, 2));
 } else {
     console.log(JSON.stringify(gridReport(), null, 2));

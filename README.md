@@ -106,12 +106,43 @@ hiệu chỉnh Bonferroni cho 4 so sánh, không hiển thị khi dưới 20 k�
 `lock.nextHard` là một cặp minh họa tái lập, không phải kết quả tốt nhất
 sau nhiều lần thử. `--prospective` kiểm tra mã mô hình và tiền tố dữ liệu,
 chỉ chấm các kỳ sau mốc khóa (`pending` nếu chưa có), kèm kết quả cặp
-minh họa ở kỳ đầu tiên. `recentLogGain` luôn là chỉ số động của giao diện;
-`logGainVsUniform` chỉ tính trên phần đánh giá. Không dùng việc xem lại
+minh họa ở kỳ đầu tiên. Khi chấm tiến cứu, `recentLogGain` chỉ tính tối đa
+100 kỳ **sau khóa**, `logGainVsUniform` tính toàn bộ kỳ sau khóa. Không dùng việc xem lại
 nhiều lần các khoảng hồi cứu để kết luận có lợi thế.
 
 Tham khảo: [phân phối bộ số có trọng số](https://academic.oup.com/biomet/article-abstract/81/3/457/256956)
 và [theo dõi chuyên gia theo thời gian](https://mwarmuth.bitbucket.io/pubs/J39.pdf).
+
+#### Mục tiêu chính: đánh bại v2.9 trên những kỳ chưa từng nhìn thấy
+
+`./xstk.sh top10-qa --duel` chấm từ **#1085**. Khi tạo trang, Node.js
+chấm cùng phép so sánh cho mục **Thi đấu tiến cứu**; không dùng kỳ nhập tay
+trong trình duyệt. Trước khi có kết quả mới, trạng thái là `pending`, không
+tính kết quả hồi cứu vào điểm. Dùng lại mốc `reports/top10_adaptive_1084.json`
+và quy tắc `reports/top10_protocol_1084.json`; không đặt lại mốc nếu kết quả xấu.
+Mỗi lần tạo trang thành công cập nhật `reports/top10_duel_1084.json` với
+kết quả, chênh lệch, cận và điểm log từng kỳ. Luôn tính lại từ đầu, không
+cộng điểm từ lần chạy trước. Thay đổi kết quả đã công bố, tiền tố dữ liệu,
+mã mô hình hoặc mã chấm thì dừng so sánh. Đây là kiểm tra nhất quán của
+bản đã lưu, không phải chứng thực của bên thứ ba.
+
+- Mỗi kỳ dùng cùng tổng và cùng Vé 2 W20 cho bốn đối thủ và v2.9 W20.
+  Giữ 24 mẫu Vé 2 mỗi tổng, hạt giống `535 + mã kỳ`. So sánh tỷ lệ
+  **ước tính** ít nhất một vé khớp ≥3 số chính; không tính 24 mẫu thành 24 kỳ.
+- Với mỗi phương án, `D` là chênh lệch so với v2.9. Trước khi xét kết quả,
+  chặn độ giảm lớn nhất `B` bằng 10 lần khối lượng xác suất mất đi lớn nhất
+  của một bộ ba: mọi kết quả có đúng 10 bộ ba và một vé khớp ≥3 phải chứa
+  ít nhất một bộ ba đó. `E` là trung bình các tích `1 + f·D/B` theo thời gian,
+  với `f` cố định trong từng tích. Khi kỳ vọng có điều kiện của `D` không
+  dương ở mỗi kỳ, có thể xem E sau từng kỳ mà không đặt lại phép thử.
+  Xem [Waudby-Smith & Ramdas](https://arxiv.org/abs/2010.09686).
+- Chỉ **xem xét** đối thủ sau ≥100 kỳ mới, chênh lệch trung bình ≥0,01 điểm
+  phần trăm (mức thực tiễn đặt trước: thêm 1 lần khớp trên 10.000 kỳ theo
+  ước tính), cận dưới 95% bootstrap hiệu chỉnh dương và `E ≥ 80` (4 đối thủ,
+  mức 5%). Bootstrap chỉ là điều kiện phụ, không tự bảo vệ khi xem lặp lại.
+  Hai chế độ tự học còn phải có tỷ số khả dĩ mô hình 5 bóng so với đều ≥20;
+  đây không phải tiêu chí của Bias W20 và Phối W10/W20. Nếu nhiều đối thủ
+  đạt, liệt kê tất cả để xem xét, không tự đổi mặc định.
 
 ### 3. Đánh giá bộ số bằng CLI
 ```bash

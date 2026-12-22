@@ -1,5 +1,8 @@
 import json
+import math
 import os
+import subprocess
+import sys
 from qr_filter import (
     ALLOWED_ODDS, CALIBRATION_LAST_DRAW, EMPIRICAL_INV_COV, EMPIRICAL_MU,
     INV_COV, MAX_SUGGESTIONS, MAX_Z_ABS, MIN_ENTROPY, MIN_SQS, MU,
@@ -7,7 +10,7 @@ from qr_filter import (
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = "v2.12"
+APP_VERSION = "v2.13"
 
 with open(os.path.join(BASE_DIR, "top10_adaptive.js"), encoding="utf-8") as f:
     top10_adaptive = f.read()
@@ -16,6 +19,64 @@ with open(os.path.join(BASE_DIR, "vietlott_535.json"), "r", encoding="utf-8") as
     draws_data = json.load(f)
 
 total_draws = len(draws_data)
+
+
+def render_top10_duel(page):
+    """Score the page being built, not yesterday's index.html or localStorage."""
+    try:
+        run = subprocess.run(
+            ["node", "top10_qa.js", "--duel", "--stdin"], input=page,
+            text=True, capture_output=True, cwd=BASE_DIR, check=True,
+        )
+    except FileNotFoundError:
+        return '<p class="text-amber-300 text-sm">Chưa chấm tiến cứu: cần Node.js khi tạo trang.</p>'
+    except subprocess.CalledProcessError as error:
+        print(error.stderr, file=sys.stderr)
+        return '<p class="text-amber-300 text-sm">Tạm dừng chấm tiến cứu. Kiểm tra dữ liệu, mốc khóa và mã đánh giá.</p>'
+
+    data = json.loads(run.stdout)
+    duel = data["duel"]
+    report = os.path.join(BASE_DIR, "reports", "top10_duel_1084.json")
+    staged = f"{report}.{os.getpid()}.tmp"
+    with open(staged, "w", encoding="utf-8") as stream:
+        stream.write(run.stdout)
+    os.replace(staged, report)
+    n = data["n"]
+    first = data["lock"]["last"] + 1
+    minimum = duel["minimum"]
+    period = f'#{first}–#{data["last"]}' if n else f'Chờ kỳ #{first}'
+    verdict = {"pending": "Chưa có kết quả", "keep": "Giữ v2.9", "review": "Đủ điều kiện xem xét"}[duel["decision"]]
+    names = {"bias": "Bias W20", "blend": "Phối W10/W20", "adaptive": "Tự học mềm", "hard": "Tự học tối đa"}
+    stats = {item["mode"]: item for item in data.get("comparisons", [])}
+    rows = []
+    for case in duel["cases"]:
+        mode = case["mode"]
+        delta = f'{100 * stats[mode]["delta3"]:+.4f}' if n else '—'
+        log_e = f'{case["logE"]:+.3f}' if n else '—'
+        status = 'Xem xét' if case["eligible"] else 'Chưa đạt' if n else 'Chờ'
+        rows.append(f'<tr class="border-t border-brand-border"><th class="py-2 text-left font-medium">{names[mode]}</th>'
+                    f'<td class="pl-2">{delta}</td><td class="pl-2">{log_e}</td><td class="pl-2">{status}</td></tr>')
+    scores = (f'V2.9 W20: {100 * data["v29"]["pair3"]:.3f}% cặp khớp ≥3. '
+              f'Điểm log dự báo so với đều: {data["logGainVsUniform"]:+.3f}.') if n else (
+              'Các kỳ đến #1084 chỉ dùng làm lịch sử. Chưa có bằng chứng từ kỳ mới.')
+    return f"""
+        <details id="top10Duel" class="rounded-2xl border border-brand-border bg-brand-card p-4 text-xs text-gray-300">
+            <summary class="cursor-pointer font-semibold text-brand-primary text-sm">
+                Thi đấu tiến cứu · {period} · {n} kỳ mới · {verdict}
+            </summary>
+            <p class="mt-3">Mục tiêu: đánh bại v2.9 W20 trên những kỳ chưa từng nhìn thấy. Cùng tổng, cùng Vé 2, mỗi phương án chỉ dùng hai vé.</p>
+            <p class="mt-2 text-brand-secondary">{scores}</p>
+            <div class="overflow-x-auto my-3">
+                <table class="w-full text-right whitespace-nowrap">
+                    <thead class="text-gray-400"><tr><th class="text-left py-2">Vé 1</th><th>Δ ≥3</th><th>log E</th><th>Đánh giá</th></tr></thead>
+                    <tbody>{''.join(rows)}</tbody>
+                </table>
+            </div>
+            <p>Δ là mức tăng ước tính so với v2.9, tính bằng điểm phần trăm, khi ít nhất một vé khớp ≥3 số chính.</p>
+            <p class="mt-2">Cần ít nhất {minimum} kỳ mới, Δ ≥ {100 * duel["minLift"]:.2f} điểm %, cận dưới 95% đã hiệu chỉnh &gt; 0 và log E ≥ {math.log(duel["threshold"]):.3f}. Riêng hai chế độ tự học còn cần điểm log dự báo ≥ {math.log(duel["minLikelihoodRatio"]):.3f}.</p>
+            <p class="mt-2 text-gray-400">Chỉ chấm dữ liệu khi tạo trang. Kỳ nhập trên thiết bị và số lần bấm tạo vé không được tính. Đạt ngưỡng chỉ để xem xét, không tự đổi mặc định.</p>
+        </details>
+    """
 
 html_content = f"""<!DOCTYPE html>
 <html lang="vi" class="dark">
@@ -552,6 +613,7 @@ html_content = f"""<!DOCTYPE html>
 
         <!-- Top 10 Z Wheel Display Container -->
         <div id="top10zContainer" class="hidden space-y-6">
+            <!-- TOP10_DUEL -->
             <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-3">
                 <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-brand-border pb-3">
                     <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">
@@ -2594,6 +2656,8 @@ html_content = f"""<!DOCTYPE html>
 </body>
 </html>
 """
+
+html_content = html_content.replace("<!-- TOP10_DUEL -->", render_top10_duel(html_content), 1)
 
 with open(os.path.join(BASE_DIR, "index.html"), "w", encoding="utf-8") as f:
     f.write(html_content)

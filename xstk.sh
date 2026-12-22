@@ -83,6 +83,7 @@ show_help() {
     echo -e "  ${GREEN}top10-qa${NC}     : So sánh bias Vé 1 với v2.9 trên lưới W0–W50 (Node.js)"
     echo -e "  ${GREEN}top10-qa --adaptive${NC} : So sánh W10/W20, tự học mềm và tối đa với v2.9 W20"
     echo -e "  ${GREEN}top10-qa --prospective FILE${NC} : Chấm kỳ mới sau mốc báo cáo --adaptive"
+    echo -e "  ${GREEN}top10-qa --duel${NC} : So sánh 4 phương án với v2.9 W20 chỉ từ kỳ #1085"
     echo -e "  ${GREEN}predict${NC}      : Huấn luyện dự báo 5+1 và đánh giá ngoài mẫu"
     echo -e "  ${GREEN}lab${NC}          : Phòng thí nghiệm RNG/QR (reference, audit, power, simulate, forecast, neural, ticket)"
     echo -e "  ${GREEN}gui${NC}          : Mở giao diện Desktop đồ họa PyQt5 (Qt App)"

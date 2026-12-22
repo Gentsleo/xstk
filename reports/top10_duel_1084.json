@@ -1,0 +1,95 @@
+{
+  "status": "pending",
+  "lock": {
+    "last": 1084,
+    "pairsPerSum": 24,
+    "engine": "1bff36d6df3bed4b833f44c9cbd7acc21e8e61f2000cc8e87f66f5a39bcf4800",
+    "history": "37da58ffcb1ae52a4b544179af2cefd759042d589406393e6b3cf177b5daed73",
+    "nextHard": {
+      "id": 1085,
+      "t1": [
+        10,
+        16,
+        20,
+        21,
+        31
+      ],
+      "t2": [
+        4,
+        6,
+        17,
+        25,
+        34
+      ],
+      "special": [
+        5,
+        11
+      ],
+      "candidates": 1429
+    }
+  },
+  "n": 0,
+  "first": null,
+  "last": null,
+  "nextShares": {
+    "Đều": 0.7435501218731548,
+    "Nóng 10": 0.06317517535755023,
+    "Lạnh 10": 0.01192100909217647,
+    "Nóng 20": 0.12219187259134215,
+    "Lạnh 20": 0.00819059437652001,
+    "Tăng tốc": 0.019364023996689995,
+    "Đảo chiều": 0.03160720271256647
+  },
+  "recentLogGain": null,
+  "recentCount": 0,
+  "lockDigest": "71c7cc70a29416ca2a8143274a213d884bae10f694be132185b3876ac027bdc3",
+  "duel": {
+    "baseline": "v2.9 W20",
+    "minimum": 100,
+    "minLift": 0.0001,
+    "threshold": 80,
+    "minLikelihoodRatio": 20,
+    "enough": false,
+    "lawPassed": false,
+    "cases": [
+      {
+        "mode": "bias",
+        "logE": 0,
+        "positive": false,
+        "enoughLift": false,
+        "evidencePassed": false,
+        "requiresForecast": false,
+        "eligible": false
+      },
+      {
+        "mode": "blend",
+        "logE": 0,
+        "positive": false,
+        "enoughLift": false,
+        "evidencePassed": false,
+        "requiresForecast": false,
+        "eligible": false
+      },
+      {
+        "mode": "adaptive",
+        "logE": 0,
+        "positive": false,
+        "enoughLift": false,
+        "evidencePassed": false,
+        "requiresForecast": true,
+        "eligible": false
+      },
+      {
+        "mode": "hard",
+        "logE": 0,
+        "positive": false,
+        "enoughLift": false,
+        "evidencePassed": false,
+        "requiresForecast": true,
+        "eligible": false
+      }
+    ],
+    "decision": "pending",
+    "trials": []
+  }
+}
