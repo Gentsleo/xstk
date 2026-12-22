@@ -80,6 +80,9 @@ show_help() {
     echo -e "  ${GREEN}qr --uniform N${NC}: Lấy mẫu đều toàn không gian để đối chứng nghiên cứu"
     echo -e "  ${GREEN}wheel${NC}        : Chọn hai vé rời nhau, mỗi vé đạt bộ lọc QR thực nghiệm"
     echo -e "  ${GREEN}backtest${NC}     : Đánh giá độ phủ bộ lọc thực nghiệm và đối chứng theo thời gian"
+    echo -e "  ${GREEN}top10-qa${NC}     : So sánh bias Vé 1 với v2.9 trên lưới W0–W50 (Node.js)"
+    echo -e "  ${GREEN}top10-qa --adaptive${NC} : So sánh W10/W20, tự học mềm và tối đa với v2.9 W20"
+    echo -e "  ${GREEN}top10-qa --prospective FILE${NC} : Chấm kỳ mới sau mốc báo cáo --adaptive"
     echo -e "  ${GREEN}predict${NC}      : Huấn luyện dự báo 5+1 và đánh giá ngoài mẫu"
     echo -e "  ${GREEN}lab${NC}          : Phòng thí nghiệm RNG/QR (reference, audit, power, simulate, forecast, neural, ticket)"
     echo -e "  ${GREEN}gui${NC}          : Mở giao diện Desktop đồ họa PyQt5 (Qt App)"
@@ -136,6 +139,10 @@ case "$1" in
     backtest)
         shift
         python3 "$DIR/qr_backtest.py" "$@"
+        ;;
+    top10-qa)
+        shift
+        node "$DIR/top10_qa.js" "$@"
         ;;
     predict)
         shift

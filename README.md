@@ -60,6 +60,59 @@ Tích hợp trực tiếp với các Model Context Protocol (**MCP**) trong Oh M
   thì ưu tiên tổng gần 90 hơn, sau đó tổng nhỏ hơn. Hạng trên vé đã lưu
   ghi nhận tại thời điểm sinh, không đổi khi có kỳ mới.
 
+**Bias bóng theo W (thử nghiệm)** giữ tổng, cổng lọc, trọng số SQS/H và Vé 2
+như trên. Trong các bộ cùng tổng rời Vé 2, nhân trọng số SQS/H với tích
+trọng số 5 bóng của bể gốc. Mọi bộ hợp lệ vẫn có trọng số dương. W0 tắt
+phần này. Mặc định vẫn là chế độ kết hợp v2.9, W20.
+
+Sau `python3 generate_web_app.py`, chạy `./xstk.sh top10-qa` để xuất JSON
+từ dữ liệu trong `index.html` (Node.js). Lưới W0 và W5–W50 bước 5 dùng
+các kỳ sau hiệu chuẩn SQS, mỗi kỳ chỉ nhìn các kỳ trước. Với mỗi tổng,
+lấy mẫu 8 cặp gốc (đổi bằng `./xstk.sh top10-qa 16`), giữ cùng Vé 2 để
+so sánh, tính trọng số trên **tất cả** Vé 1 khả thi thay vì đếm vé trúng
+hiếm. `pair3` là tỷ lệ ít nhất một vé khớp ≥3 số chính, `delta3` là chênh
+lệch so với v2.9 cùng W. Khoảng 95% đồng thời trên lưới dùng bootstrap
+theo khối 10 kỳ. `opportunities` liệt kê kỳ có tổng trong Top 10 hợp lệ
+và cho biết kết quả có qua cổng hay không, không phải danh sách vé trúng.
+Đây là hồi cứu, không phải kiểm định trên dữ liệu tương lai.
+
+**Thử nghiệm W10/W20** (Vé 1). Cả ba lựa chọn giữ cách rút tổng và Vé 2
+ở W20. Mỗi lần vẫn chỉ có hai vé. Đổi chế độ không thay đổi lịch sử.
+
+- **Phối W10/W20:** lấy trung bình nhân trọng số bóng của hai cửa sổ.
+- **Tự học · chọn mềm:** ưu tiên `trọng số SQS/H × (U / U_đều)^4`.
+- **Tự học · tối đa ≥3:** trong tất cả bộ hợp lệ cùng tổng rời Vé 2, lấy
+  bộ có `U` lớn nhất, hòa ưu tiên SQS/H rồi thứ tự từ điển. Không tối ưu
+  giải đặc biệt. `U` là xác suất khớp ít nhất 3 số **theo mô hình**.
+
+Mô hình tự học chấm toàn bộ kết quả 5 số thực, không loại kết quả ngoài
+cổng. Sau 20 kỳ đầu, mỗi kỳ chấm 7 dự báo: đều, nóng/lạnh W10, nóng/lạnh
+W20, tăng tốc/đảo chiều giữa hai đoạn 10 kỳ. Mỗi dự báo gán xác suất
+cho bộ 5 số tỉ lệ với tích trọng số của bộ, chuẩn hóa trên cả 324.632 bộ.
+Cập nhật trọng số dự báo sau khi chấm, pha lại 2% phân bổ ban đầu (50%
+đều, 50% chia cho 6 cách còn lại). Đồng bộ kỳ mới tự cập nhật mô hình;
+bấm sinh vé không dạy mô hình. Điểm log là tổng `ln(P_mô_hình/P_đều)`
+trên tối đa 100 kỳ mới nhất đã chấm, không phải tỷ lệ trúng vé.
+
+```bash
+./xstk.sh top10-qa --adaptive > reports/top10_run.json
+# Sau khi có kỳ mới và tạo lại index.html, giữ nguyên báo cáo ban đầu:
+./xstk.sh top10-qa --prospective reports/top10_run.json
+```
+
+Báo cáo so sánh 4 cách với v2.9 W20 trên cùng tổng và Vé 2, mỗi kỳ
+có trọng số ngang nhau. Khoảng 95% hồi cứu dùng bootstrap khối 10 kỳ,
+hiệu chỉnh Bonferroni cho 4 so sánh, không hiển thị khi dưới 20 kỳ.
+`lock.nextHard` là một cặp minh họa tái lập, không phải kết quả tốt nhất
+sau nhiều lần thử. `--prospective` kiểm tra mã mô hình và tiền tố dữ liệu,
+chỉ chấm các kỳ sau mốc khóa (`pending` nếu chưa có), kèm kết quả cặp
+minh họa ở kỳ đầu tiên. `recentLogGain` luôn là chỉ số động của giao diện;
+`logGainVsUniform` chỉ tính trên phần đánh giá. Không dùng việc xem lại
+nhiều lần các khoảng hồi cứu để kết luận có lợi thế.
+
+Tham khảo: [phân phối bộ số có trọng số](https://academic.oup.com/biomet/article-abstract/81/3/457/256956)
+và [theo dõi chuyên gia theo thời gian](https://mwarmuth.bitbucket.io/pubs/J39.pdf).
+
 ### 3. Đánh giá bộ số bằng CLI
 ```bash
 # Cú pháp: ./xstk.sh qr <số_1> <số_2> <số_3> <số_4> <số_5> <số_ĐB>
