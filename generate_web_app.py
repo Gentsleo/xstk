@@ -10,10 +10,13 @@ from qr_filter import (
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = "v3.1"
+APP_VERSION = "v3.2"
 
 with open(os.path.join(BASE_DIR, "top10_adaptive.js"), encoding="utf-8") as f:
     top10_adaptive = f.read()
+
+with open(os.path.join(BASE_DIR, "top10_special.js"), encoding="utf-8") as f:
+    top10_special = f.read()
 
 with open(os.path.join(BASE_DIR, "vietlott_535.json"), "r", encoding="utf-8") as f:
     draws_data = json.load(f)
@@ -624,6 +627,23 @@ html_content = f"""<!DOCTYPE html>
                 <div id="top10zPoolBalls" class="flex flex-wrap gap-2 pt-1"></div>
             </div>
 
+            <div id="top10Special" class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5 space-y-2 text-xs text-gray-300">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label for="top10SpecialMode" class="font-bold text-sm text-brand-accent">Số đặc biệt · 01–12</label>
+                    <select id="top10SpecialMode" class="max-w-full rounded-xl border border-brand-border bg-brand-dark px-3 py-2.5 font-semibold text-gray-200">
+                        <option value="weighted">Bias mềm W20 + W45 (thử nghiệm)</option>
+                        <option value="uniform">Rút đều</option>
+                    </select>
+                    <button id="top10SpecialRedraw" type="button" class="sm:ml-auto rounded-xl border border-brand-accent px-4 py-2.5 font-bold text-brand-accent hover:bg-brand-dark">Chỉ rút lại 2 số ĐB</button>
+                </div>
+                <p id="top10SpecialSummary" class="leading-relaxed" role="status"></p>
+                <details>
+                    <summary class="cursor-pointer font-semibold text-brand-primary">Tỷ lệ chọn từng số trên mỗi vé</summary>
+                    <div id="top10SpecialOdds" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-1.5 mt-3"></div>
+                    <p class="mt-2 leading-relaxed">Bias mềm: nhóm ra nhiều hơn trong 20 kỳ nhận trọng số 52%, nhóm kia 48% (hòa: 50/50) trước khi loại cặp trùng. Hai số ĐB có thể cùng nhóm hoặc trùng số chính. Rút lại không đổi 5 số chính mỗi vé và có thể gặp lại số cũ. Đây là tỷ lệ chọn, không phải xác suất trúng.</p>
+                </details>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Ticket 1 -->
                 <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
@@ -811,6 +831,11 @@ html_content = f"""<!DOCTYPE html>
             </div>
         </div>
     </div>
+
+    <script type="module">
+{top10_special}
+        bindTop10Special();
+    </script>
 
     <script>
         // In-memory data store

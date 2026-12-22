@@ -1,6 +1,6 @@
 # 🎯 XSTK - Phân tích Vietlott Lotto 5/35
 
-Ứng dụng xem lịch sử và sinh vé 5+1 bằng **cổng lọc hình thái lý thuyết `QR75 + |Z| <= 1.0 + Chẵn/Lẻ 2-3/3-2`** trên 5 số chính (giữ `129.334 / 324.632 ≈ 39,84%` tổ hợp, 0 bias theo lịch sử). Bộ sinh này không lấy mẫu đều trên toàn bộ 324.632 tổ hợp; số đặc biệt vẫn đều và độc lập. Không có bằng chứng chọn vé qua cổng làm tăng xác suất trúng của một vé khi quay công bằng.
+Ứng dụng xem lịch sử và sinh vé 5+1 bằng **cổng lọc hình thái lý thuyết `QR75 + |Z| <= 1.0 + Chẵn/Lẻ 2-3/3-2`** trên 5 số chính (giữ `129.334 / 324.632 ≈ 39,84%` tổ hợp, 0 bias theo lịch sử). Bộ sinh này không lấy mẫu đều trên toàn bộ 324.632 tổ hợp. Số đặc biệt được chọn riêng, không dựa vào 5 số chính. Không có bằng chứng chọn vé qua cổng làm tăng xác suất trúng của một vé khi quay công bằng.
 
 Tích hợp trực tiếp với các Model Context Protocol (**MCP**) trong Oh My Pi (`math-mcp`, `mcp-mathematics`, `wolframalpha`).
 
@@ -17,7 +17,7 @@ Tích hợp trực tiếp với các Model Context Protocol (**MCP**) trong Oh M
 3. **Thống kê mô tả 5 số chính:**
    - Khoảng cách Mahalanobis của tổng, số lẻ, số cao, độ rộng và cặp liền kề; tham chiếu chi-square chỉ là xấp xỉ mô tả.
    - Shannon gap entropy đo độ rải đều, không đo cơ hội trúng.
-   - Số đặc biệt 1–12 được chọn đều, độc lập với 5 số chính.
+   - Số đặc biệt 1–12 được chọn đều, riêng tab Hai vé Top 10 Z có thêm chế độ bias mềm mặc định.
 4. **Hệ thống tự động hóa:**
    - Tự động kiểm tra và cập nhật sau mỗi kỳ quay mới (Cron Job).
 
@@ -54,11 +54,26 @@ Tích hợp trực tiếp với các Model Context Protocol (**MCP**) trong Oh M
   trước lọc và bỏ phần cộng thêm W; bảng Top 10 vẫn dùng toàn lịch sử.
 - Hai bộ chính rời nhau, cùng qua cổng QR75, `|Z| ≤ 1`, 2 hoặc 3 số lẻ.
   G− là tổng dưới 90, G+ là tổng từ 90. Nếu chỉ một phía có tổng hợp lệ,
-  giao diện ghi rõ hai vé cùng phía. Hai số đặc biệt rút đều **không hoàn lại**
-  trong 1–12. Các chế độ không tạo lợi thế dự báo cho từng vé.
+  giao diện ghi rõ hai vé cùng phía. Hai số đặc biệt khác nhau trong 1–12,
+  có thể cùng nhóm hoặc trùng giá trị số chính.
 - Trong **Lịch sử**, tìm `top10` hoặc đúng hạng `T1`–`T10`. Đồng tần suất
   thì ưu tiên tổng gần 90 hơn, sau đó tổng nhỏ hơn. Hạng trên vé đã lưu
   ghi nhận tại thời điểm sinh, không đổi khi có kỳ mới.
+
+**Số đặc biệt · Bias mềm W20 + W45 (thử nghiệm)** tự ghép số thứ sáu vào
+mỗi vé Top 10 Z. **Chỉ rút lại 2 số ĐB** hoặc đổi sang **Rút đều** không đổi
+10 số chính, không sửa vé đã lưu. Mỗi lần rút có thể gặp lại số trước đó.
+
+- Chỉ xét lịch sử đặc biệt, không phụ thuộc cửa sổ của bộ chính. Trong 20 kỳ
+  gần nhất, nhóm 01–06 hoặc 07–12 xuất hiện nhiều hơn nhận trọng số 52%,
+  nhóm kia 48% (hòa: 50/50). Trong mỗi nhóm, chia theo `(1 + số lần xuất
+  hiện trong 45 kỳ gần nhất)^(-1/4)`. Nếu thiếu kỳ, dùng số kỳ hiện có.
+- Với trọng số từng số `w`, rút cặp **có thứ tự** `i ≠ j` theo `wᵢ × wⱼ`.
+  Cả 132 cặp đều có thể xuất hiện, không gán nhóm cho từng vé. Tỷ lệ trên
+  mỗi vé sau khi loại trùng là `wᵢ(1−wᵢ)/(1−Σwⱼ²)`.
+- Đây là luật chọn thử nghiệm riêng, không phải kết quả của cuộc thi 5 số
+  chính. Nếu quay đều, hai số khác nhau khớp số đặc biệt với xác suất
+  `2/12` dù chọn theo trọng số hay rút đều. Kiểm tra bằng `node test_top10_special.js`.
 
 **Bias bóng theo W (thử nghiệm)** giữ tổng, cổng lọc, trọng số SQS/H và Vé 2
 như trên. Trong các bộ cùng tổng rời Vé 2, nhân trọng số SQS/H với tích
@@ -391,7 +406,7 @@ $$\sum_{i=1}^{6}g_i=36,\quad H=-\sum_{i=1}^{6}(g_i/36)\ln(g_i/36),\quad
 \frac{H-1}{\ln6-1},0,1\right)\right],1\right).$$
 `SQS` và `H` được hiển thị để tham khảo độ gần tâm thực nghiệm kỳ 1–954,
 **không còn làm cổng loại cứng** khi sinh hoặc đánh giá vé. Số đặc biệt 1–12
-không tham gia cổng lọc hay `SQS`; thống kê kỳ trước chỉ để tham khảo. Đuôi
+không tham gia cổng lọc hay `SQS`; bias đặc biệt chỉ áp dụng riêng ở Top 10 Z. Đuôi
 chi-square là thước tham chiếu hình thái **xấp xỉ**, không phải xác suất một
 bộ được quay. Dù vé được lọc, mỗi vé cụ thể vẫn có xác suất trúng 5+1 bằng
 $1/3.895.584$ dưới giả thiết quay công bằng, độc lập; vùng lọc không chứng minh
