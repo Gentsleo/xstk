@@ -28,20 +28,20 @@
       "candidates": 1429
     }
   },
-  "n": 1,
+  "n": 2,
   "first": 1085,
-  "last": 1085,
+  "last": 1086,
   "nextShares": {
-    "Đều": 0.7702811013220233,
-    "Nóng 10": 0.043916854744155236,
-    "Lạnh 10": 0.017734062892525597,
-    "Nóng 20": 0.09744098115739876,
-    "Lạnh 20": 0.010667265591497138,
-    "Tăng tốc": 0.01499641102512888,
-    "Đảo chiều": 0.04496332326727118
+    "Đều": 0.7170609051178651,
+    "Nóng 10": 0.038841760785475056,
+    "Lạnh 10": 0.0174006137390424,
+    "Nóng 20": 0.13913680036320206,
+    "Lạnh 20": 0.0070039733479727515,
+    "Tăng tốc": 0.009053006311763086,
+    "Đảo chiều": 0.07150294033467954
   },
-  "recentLogGain": -0.0424547653315269,
-  "recentCount": 1,
+  "recentLogGain": 0.022981234191104226,
+  "recentCount": 2,
   "lockDigest": "71c7cc70a29416ca2a8143274a213d884bae10f694be132185b3876ac027bdc3",
   "referenceHits": [
     {
@@ -53,48 +53,48 @@
       "special": false
     }
   ],
-  "logGainVsUniform": -0.0424547653315269,
-  "fixed3": 0.029024216524216526,
+  "logGainVsUniform": 0.022981234191104226,
+  "fixed3": 0.03881766381766382,
   "v29": {
-    "ticket3": 0.01163279928107132,
-    "pair3": 0.04065701580528785
+    "ticket3": 0.014225722503153113,
+    "pair3": 0.05304338632081693
   },
   "comparisons": [
     {
       "mode": "bias",
-      "ticket3": 0.014681095509492788,
-      "pair3": 0.043705312033709316,
-      "delta3": 0.003048296228421468,
+      "ticket3": 0.019303780122927914,
+      "pair3": 0.05812144394059174,
+      "delta3": 0.005078057619774801,
       "simultaneous95": null,
-      "deltaFirst": null,
-      "deltaLast": null
+      "deltaFirst": 0.003048296228421468,
+      "deltaLast": 0.0071078190111281345
     },
     {
       "mode": "blend",
-      "ticket3": 0.014174668699190061,
-      "pair3": 0.04319888522340659,
-      "delta3": 0.0025418694181187414,
+      "ticket3": 0.016955034969741396,
+      "pair3": 0.05577269878740522,
+      "delta3": 0.002729312466588284,
       "simultaneous95": null,
-      "deltaFirst": null,
-      "deltaLast": null
+      "deltaFirst": 0.0025418694181187414,
+      "deltaLast": 0.0029167555150578263
     },
     {
       "mode": "adaptive",
-      "ticket3": 0.01075811670360472,
-      "pair3": 0.03978233322782125,
-      "delta3": -0.0008746825774666005,
+      "ticket3": 0.014652599215024884,
+      "pair3": 0.0534702630326887,
+      "delta3": 0.00042687671187177124,
       "simultaneous95": null,
-      "deltaFirst": null,
-      "deltaLast": null
+      "deltaFirst": -0.0008746825774666005,
+      "deltaLast": 0.001728436001210143
     },
     {
       "mode": "hard",
-      "ticket3": 0,
-      "pair3": 0.02902421652421653,
-      "delta3": -0.01163279928107132,
+      "ticket3": 0.03579059829059828,
+      "pair3": 0.0746082621082621,
+      "delta3": 0.02156487578744517,
       "simultaneous95": null,
-      "deltaFirst": null,
-      "deltaLast": null
+      "deltaFirst": -0.01163279928107132,
+      "deltaLast": 0.054762550855961656
     }
   ],
   "duel": {
@@ -108,7 +108,7 @@
     "cases": [
       {
         "mode": "bias",
-        "logE": 0.03338854504235356,
+        "logE": 0.1217629969339406,
         "positive": false,
         "enoughLift": true,
         "evidencePassed": false,
@@ -117,7 +117,7 @@
       },
       {
         "mode": "blend",
-        "logE": 0.029613583116317642,
+        "logE": 0.06723764756152434,
         "positive": false,
         "enoughLift": true,
         "evidencePassed": false,
@@ -126,18 +126,18 @@
       },
       {
         "mode": "adaptive",
-        "logE": -0.03899519825116459,
+        "logE": 0.05608412026410331,
         "positive": false,
-        "enoughLift": false,
+        "enoughLift": true,
         "evidencePassed": false,
         "requiresForecast": true,
         "eligible": false
       },
       {
         "mode": "hard",
-        "logE": -0.08996326693881981,
+        "logE": 0.21228320331811684,
         "positive": false,
-        "enoughLift": false,
+        "enoughLift": true,
         "evidencePassed": false,
         "requiresForecast": true,
         "eligible": false
@@ -168,6 +168,31 @@
           "blend": 0.023609101633754292,
           "adaptive": 0.006384738107003414,
           "hard": 0.03774604104466785
+        }
+      },
+      {
+        "id": 1086,
+        "result": [
+          1,
+          13,
+          14,
+          26,
+          31,
+          5
+        ],
+        "logGain": 0.06543599952263113,
+        "basePair3": 0.06542975683634601,
+        "delta3": {
+          "bias": 0.0071078190111281345,
+          "blend": 0.0029167555150578263,
+          "adaptive": 0.001728436001210143,
+          "hard": 0.054762550855961656
+        },
+        "bounds": {
+          "bias": 0.02210960505037538,
+          "blend": 0.021794745063954856,
+          "adaptive": 0.004664504280219158,
+          "hard": 0.03965396955008898
         }
       }
     ]
