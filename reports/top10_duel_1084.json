@@ -1,5 +1,5 @@
 {
-  "status": "pending",
+  "status": "prospective",
   "lock": {
     "last": 1084,
     "pairsPerSum": 24,
@@ -28,21 +28,75 @@
       "candidates": 1429
     }
   },
-  "n": 0,
-  "first": null,
-  "last": null,
+  "n": 1,
+  "first": 1085,
+  "last": 1085,
   "nextShares": {
-    "Đều": 0.7435501218731548,
-    "Nóng 10": 0.06317517535755023,
-    "Lạnh 10": 0.01192100909217647,
-    "Nóng 20": 0.12219187259134215,
-    "Lạnh 20": 0.00819059437652001,
-    "Tăng tốc": 0.019364023996689995,
-    "Đảo chiều": 0.03160720271256647
+    "Đều": 0.7702811013220233,
+    "Nóng 10": 0.043916854744155236,
+    "Lạnh 10": 0.017734062892525597,
+    "Nóng 20": 0.09744098115739876,
+    "Lạnh 20": 0.010667265591497138,
+    "Tăng tốc": 0.01499641102512888,
+    "Đảo chiều": 0.04496332326727118
   },
-  "recentLogGain": null,
-  "recentCount": 0,
+  "recentLogGain": -0.0424547653315269,
+  "recentCount": 1,
   "lockDigest": "71c7cc70a29416ca2a8143274a213d884bae10f694be132185b3876ac027bdc3",
+  "referenceHits": [
+    {
+      "main": 0,
+      "special": false
+    },
+    {
+      "main": 0,
+      "special": false
+    }
+  ],
+  "logGainVsUniform": -0.0424547653315269,
+  "fixed3": 0.029024216524216526,
+  "v29": {
+    "ticket3": 0.01163279928107132,
+    "pair3": 0.04065701580528785
+  },
+  "comparisons": [
+    {
+      "mode": "bias",
+      "ticket3": 0.014681095509492788,
+      "pair3": 0.043705312033709316,
+      "delta3": 0.003048296228421468,
+      "simultaneous95": null,
+      "deltaFirst": null,
+      "deltaLast": null
+    },
+    {
+      "mode": "blend",
+      "ticket3": 0.014174668699190061,
+      "pair3": 0.04319888522340659,
+      "delta3": 0.0025418694181187414,
+      "simultaneous95": null,
+      "deltaFirst": null,
+      "deltaLast": null
+    },
+    {
+      "mode": "adaptive",
+      "ticket3": 0.01075811670360472,
+      "pair3": 0.03978233322782125,
+      "delta3": -0.0008746825774666005,
+      "simultaneous95": null,
+      "deltaFirst": null,
+      "deltaLast": null
+    },
+    {
+      "mode": "hard",
+      "ticket3": 0,
+      "pair3": 0.02902421652421653,
+      "delta3": -0.01163279928107132,
+      "simultaneous95": null,
+      "deltaFirst": null,
+      "deltaLast": null
+    }
+  ],
   "duel": {
     "baseline": "v2.9 W20",
     "minimum": 100,
@@ -54,25 +108,25 @@
     "cases": [
       {
         "mode": "bias",
-        "logE": 0,
+        "logE": 0.03338854504235356,
         "positive": false,
-        "enoughLift": false,
+        "enoughLift": true,
         "evidencePassed": false,
         "requiresForecast": false,
         "eligible": false
       },
       {
         "mode": "blend",
-        "logE": 0,
+        "logE": 0.029613583116317642,
         "positive": false,
-        "enoughLift": false,
+        "enoughLift": true,
         "evidencePassed": false,
         "requiresForecast": false,
         "eligible": false
       },
       {
         "mode": "adaptive",
-        "logE": 0,
+        "logE": -0.03899519825116459,
         "positive": false,
         "enoughLift": false,
         "evidencePassed": false,
@@ -81,7 +135,7 @@
       },
       {
         "mode": "hard",
-        "logE": 0,
+        "logE": -0.08996326693881981,
         "positive": false,
         "enoughLift": false,
         "evidencePassed": false,
@@ -89,7 +143,33 @@
         "eligible": false
       }
     ],
-    "decision": "pending",
-    "trials": []
+    "decision": "keep",
+    "trials": [
+      {
+        "id": 1085,
+        "result": [
+          1,
+          3,
+          11,
+          15,
+          26,
+          6
+        ],
+        "logGain": -0.0424547653315269,
+        "basePair3": 0.04065701580528785,
+        "delta3": {
+          "bias": 0.003048296228421468,
+          "blend": 0.0025418694181187414,
+          "adaptive": -0.0008746825774666005,
+          "hard": -0.01163279928107132
+        },
+        "bounds": {
+          "bias": 0.025064141412815235,
+          "blend": 0.023609101633754292,
+          "adaptive": 0.006384738107003414,
+          "hard": 0.03774604104466785
+        }
+      }
+    ]
   }
 }
