@@ -13042,5 +13042,17 @@
     "num5": 33,
     "special": 8,
     "numbers_str": "04 06 16 22 33 | 08"
+  },
+  {
+    "draw_id": 1088,
+    "draw_code": "01088",
+    "date": "24/12/2026",
+    "num1": 1,
+    "num2": 4,
+    "num3": 5,
+    "num4": 9,
+    "num5": 20,
+    "special": 9,
+    "numbers_str": "01 04 05 09 20 | 09"
   }
 ]
