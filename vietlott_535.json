@@ -13126,5 +13126,29 @@
     "num5": 25,
     "special": 6,
     "numbers_str": "07 10 13 24 25 | 06"
+  },
+  {
+    "draw_id": 1095,
+    "draw_code": "01095",
+    "date": "28/12/2026",
+    "num1": 6,
+    "num2": 13,
+    "num3": 22,
+    "num4": 30,
+    "num5": 32,
+    "special": 3,
+    "numbers_str": "06 13 22 30 32 | 03"
+  },
+  {
+    "draw_id": 1096,
+    "draw_code": "01096",
+    "date": "28/12/2026",
+    "num1": 14,
+    "num2": 21,
+    "num3": 28,
+    "num4": 32,
+    "num5": 34,
+    "special": 6,
+    "numbers_str": "14 21 28 32 34 | 06"
   }
 ]
