@@ -13174,5 +13174,29 @@
     "num5": 28,
     "special": 4,
     "numbers_str": "10 21 26 27 28 | 04"
+  },
+  {
+    "draw_id": 1099,
+    "draw_code": "01099",
+    "date": "30/12/2026",
+    "num1": 10,
+    "num2": 14,
+    "num3": 20,
+    "num4": 21,
+    "num5": 23,
+    "special": 9,
+    "numbers_str": "10 14 20 21 23 | 09"
+  },
+  {
+    "draw_id": 1100,
+    "draw_code": "01100",
+    "date": "30/12/2026",
+    "num1": 2,
+    "num2": 4,
+    "num3": 18,
+    "num4": 19,
+    "num5": 21,
+    "special": 4,
+    "numbers_str": "02 04 18 19 21 | 04"
   }
 ]
